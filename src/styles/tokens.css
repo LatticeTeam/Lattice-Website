@@ -39,7 +39,7 @@
     --overlay: rgb(5 7 10 / 0.6);
     --shadow-popover: 0 18px 50px rgb(5 8 15 / 0.24);
 
-    --font-sans: "Helvetica Neue", ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", sans-serif;
+    --font-sans: system-ui, "Helvetica Neue", -apple-system, "Segoe UI", "PingFang SC", sans-serif;
     --font-mono: "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     --text-display: clamp(40px, 5.2vw, 64px);
     --text-heading: clamp(30px, 3.6vw, 48px);
@@ -59,6 +59,7 @@
     --radius-code: 12px;
     --radius-inline: 6px;
     --radius: var(--radius-card);
+    --ease-out: cubic-bezier(.2, .75, .25, 1);
     --hover-transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
     accent-color: var(--link-text);
   }
