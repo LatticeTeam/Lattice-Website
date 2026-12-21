@@ -5,7 +5,7 @@ The [Lattice website](https://lib.kycraft.cn/) uses React 19 and Vite. The Chine
 ## Features
 
 - **Developer overview**: The Lattice wordmark sits alongside a muted rendering reel with chapter selection, pause and replay. Reduced-motion mode displays a static wordmark and poster. The page includes a code switcher (`Registry DSL`, `WorldLights`, `Shader DSL`, `Data-Driven v2`), 6 capability pillars, an interactive architecture inspector, a Gradle/Java configurator, a module explorer, benchmarks, and the `KuaYue` consumer spotlight.
-- **Downloads** at `/downloads` and `/en/downloads`: a pinned NeoForge nightly JAR, the live KyCraft Maven version index, and dependency snippets. Verify the JAR and POM before updating the pin in `src/data/downloads.mjs`.
+- **Downloads** at `/downloads` and `/en/downloads` read KyCraft's Nightly `maven-metadata.xml` on page load. The latest build is selected by default. Use `?version=...` to link to a historical JAR and its dependency snippets. The repository must allow cross-origin GET requests from the site.
 - **Rendering showcase** at `/showcase` and `/en/showcase`. Watch Nebula Warp Flight, Dustlight, and Gravity Reversal. Each demo links to its related guide.
 - **Documentation in Chinese and English**
   - Compiled from Lattice's bilingual Markdown into checked-in page data and search indexes. Code examples and documentation use Cascadia Code and share the same syntax colors.
@@ -25,10 +25,10 @@ npm run build    # Bundle the site and generate static route entry points
 npm run preview  # Preview production dist/ locally
 ```
 
-The website builds from the documentation snapshot in this repository. Run `npm run sync-docs` to refresh it from sibling checkouts of `KasugaLibNext` and `KasugaLib-Documentation`. For custom checkout locations, pass the source directory and navigation file explicitly.
+The website builds from the documentation snapshot in this repository. Run `npm run sync-docs` to refresh it from sibling checkouts of `Lattice` and `KasugaLib-Documentation`. For custom checkout locations, pass the source directory and navigation file explicitly.
 
 ```bash
-npm run sync-docs -- /path/to/KasugaLibNext/doc /path/to/KasugaLib-Documentation/mkdocs.yml
+npm run sync-docs -- /path/to/Lattice/doc /path/to/KasugaLib-Documentation/mkdocs.yml
 ```
 
 Commit the updated `public/docs-data/`, `public/search-index.*.json`, and `src/generated/nav-data.json` with each snapshot refresh.
@@ -40,7 +40,7 @@ The Chinese and English Javadoc browsers use the existing `/docs/reference/READM
 The checked-in `public/javadoc/` snapshot is generated with the JDK doclet API. Use Node 22+, JDK 21+ and a Lattice checkout. The Gradle task builds production classes and generated sources before extraction.
 
 ```bash
-npm run sync-javadoc -- ../KasugaLibNext
+npm run sync-javadoc -- ../Lattice
 node scripts/check-javadoc.mjs
 ```
 

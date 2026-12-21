@@ -8,12 +8,26 @@
 
   .release-info { padding-block: clamp(52px, 7vw, 108px); }
   .release-version {
-    display: inline-flex;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     color: #bbb;
     font: 500 14px/1.5 var(--font-mono);
     text-decoration: none;
+  }
+
+  .release-version select, .release-version button {
+    color-scheme: dark;
+    font: inherit;
+    color: white;
+    background: #202020;
+    border: 1px solid #555;
+    border-radius: 6px;
+    padding: 8px 12px;
+    max-width: 100%;
+    cursor: pointer;
   }
 
   .release-info h1 {

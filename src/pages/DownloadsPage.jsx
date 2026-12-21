@@ -1,12 +1,32 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { CodeTabs } from "../components/CodeTabs.jsx";
-import { LATTICE_DOWNLOAD, MAVEN_SETUP_TABS } from "../data/downloads.mjs";
+import { downloadFor, loadVersions, mavenSetupTabs, versionsUrl } from "../data/downloads.mjs";
+import { useQueryChoice } from "../hooks/useQueryChoice.js";
 import { SITE_META } from "../data/site-content.mjs";
 
 export function DownloadsPage({ lang }) {
   const isZh = lang === "zh";
   const title = isZh ? "下载 Lattice" : "Download Lattice";
-  const build = LATTICE_DOWNLOAD;
+  const [versions, setVersions] = useState([]);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [version, selectVersion] = useQueryChoice("version", versions);
+  const build = version && downloadFor(version);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    let active = true;
+    loadVersions(controller.signal)
+      .then((items) => { if (active) setVersions(items); })
+      .catch(() => { if (active) setFailed(true); })
+      .finally(() => clearTimeout(timeout));
+    return () => {
+      active = false;
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [attempt]);
 
   useEffect(() => {
     document.title = title;
@@ -17,20 +37,39 @@ export function DownloadsPage({ lang }) {
       <header className="download-release">
         <div className="container">
           <div className="release-info">
-            <a className="release-version" href={build.sourceUrl}>
-              {build.version} <span aria-hidden="true">↗</span>
-            </a>
+            <div className="release-version" role="status">
+              {build ? (
+                <>
+                  <select aria-label={isZh ? "选择 Nightly 版本" : "Select nightly build"}
+                    value={version} onChange={(event) => selectVersion(event.target.value)}>
+                    {versions.map((item, index) => (
+                      <option key={item} value={item}>
+                        {item}{index === 0 && (isZh ? " · 最新" : " · Latest")}
+                      </option>
+                    ))}
+                  </select>
+                  {build.sourceUrl && <a href={build.sourceUrl}>{isZh ? "源码" : "Source"} ↗</a>}
+                </>
+              ) : failed ? (
+                <>
+                  {isZh ? "无法获取版本列表" : "Could not load builds"}
+                  <button onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>
+                    {isZh ? "重试" : "Retry"}
+                  </button>
+                </>
+              ) : (isZh ? "正在获取 Nightly 版本…" : "Loading nightly builds…")}
+            </div>
             <h1 id="downloads-title">{title}</h1>
             <p>{isZh ? <>将下载的 JAR 放入游戏目录下的 <code>mods</code> 文件夹。</>
               : <>Place the JAR in your Minecraft <code>mods</code> folder.</>}</p>
             <div className="download-actions">
-              <a className="btn btn-primary" href={build.jarUrl}>
+              {build && <a className="btn btn-primary" href={build.jarUrl}>
                 <svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" fill="none" aria-hidden="true">
                   <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
                 </svg>
                 {isZh ? "下载 JAR" : "Download JAR"}
-              </a>
-              <a href={build.versionsUrl}>{isZh ? "所有 Nightly 版本" : "All nightly builds"} <span aria-hidden="true">↗</span></a>
+              </a>}
+              <a href={versionsUrl}>{isZh ? "所有 Nightly 版本" : "All nightly builds"} <span aria-hidden="true">↗</span></a>
             </div>
           </div>
           <dl className="release-requirements">
@@ -41,7 +80,7 @@ export function DownloadsPage({ lang }) {
         </div>
       </header>
 
-      <section className="container dependency-setup" aria-labelledby="download-dependency-title">
+      {build && <section className="container dependency-setup" aria-labelledby="download-dependency-title">
         <div>
           <h2 id="download-dependency-title">{isZh ? "接入项目" : "Add as a dependency"}</h2>
           <p>{isZh ? "在构建文件中添加 KyCraft Nightly 仓库和 Lattice 依赖，然后重新加载项目。"
@@ -51,12 +90,12 @@ export function DownloadsPage({ lang }) {
           </a>
         </div>
         <CodeTabs
-          items={MAVEN_SETUP_TABS}
+          items={mavenSetupTabs(version)}
           queryKey="build-tool"
           ariaLabel={isZh ? "依赖配置示例" : "Dependency configuration examples"}
           isZh={isZh}
         />
-      </section>
+      </section>}
     </section>
   );
 }

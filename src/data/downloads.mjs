@@ -1,21 +1,39 @@
 const repository = "https://maven.kycraft.cn";
 const group = "cn.kycraft.lattice";
 const artifact = "lattice";
-const version = "1.0.0-nightly-7f9a7ec69220";
 const artifactPath = `${group.replaceAll(".", "/")}/${artifact}`;
 const mavenUrl = `${repository}/maven/nightly`;
 
-export const LATTICE_DOWNLOAD = {
-  group,
-  artifact,
-  version,
-  mavenUrl,
-  versionsUrl: `${repository}/browse/nightly/${artifactPath}/`,
-  sourceUrl: "https://github.com/LatticeTeam/Lattice/commit/7f9a7ec6922035e766f1233ce4dbf1eca7941eee",
-  jarUrl: `${mavenUrl}/${artifactPath}/${version}/${artifact}-${version}.jar`
-};
+const baseUrl = `${mavenUrl}/${artifactPath}`;
+export const versionsUrl = `${repository}/browse/nightly/${artifactPath}/`;
 
-export const MAVEN_SETUP_TABS = [
+export async function loadVersions(signal) {
+  const response = await fetch(`${baseUrl}/maven-metadata.xml`, { signal, cache: "no-store" });
+  if (!response.ok) throw new Error(`Maven metadata: HTTP ${response.status}`);
+
+  const xml = new DOMParser().parseFromString(await response.text(), "application/xml");
+  const valid = (value) => /^[\w.+-]+-nightly-[\w.+-]+$/.test(value);
+  const latest = xml.querySelector("metadata > versioning > latest")?.textContent.trim();
+  const versions = new Set();
+  if (latest && valid(latest)) versions.add(latest);
+  const entries = xml.querySelectorAll("metadata > versioning > versions > version");
+  for (const entry of Array.from(entries).reverse()) {
+    const version = entry.textContent.trim();
+    if (valid(version)) versions.add(version);
+  }
+  if (xml.querySelector("parsererror") || !versions.size) throw new Error("Invalid Nightly metadata");
+  return [...versions];
+}
+
+export function downloadFor(version) {
+  const commit = version.match(/-([a-f0-9]{7,40})$/i)?.[1];
+  return {
+    sourceUrl: commit ? `https://github.com/LatticeTeam/Lattice/commit/${commit}` : null,
+    jarUrl: `${baseUrl}/${version}/${artifact}-${version}.jar`
+  };
+}
+
+export const mavenSetupTabs = (version) => [
   {
     id: "gradle",
     label: "Gradle Kotlin DSL",

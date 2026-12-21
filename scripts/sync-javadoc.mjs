@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const repo = path.resolve(process.argv[2] || path.join(root, "../KasugaLibNext"));
+const repo = path.resolve(process.argv[2] || path.join(root, "../Lattice"));
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "lattice-api-"));
 const inputs = path.join(work, "inputs.json");
 

@@ -47,7 +47,7 @@ export function ModStarter({ lang }) {
 
     const settingsText =
       buildMode === "composite"
-        ? `pluginManagement {\n    repositories {\n        gradlePluginPortal()\n    }\n}\n\nrootProject.name = '${modId}'\n\nincludeBuild('../KasugaLibNext') {\n    dependencySubstitution {\n${subs.join("\n")}\n    }\n}\nincludeBuild('../KasugaLibNext/modules/gradle-plugin')`
+        ? `pluginManagement {\n    repositories {\n        gradlePluginPortal()\n    }\n}\n\nrootProject.name = '${modId}'\n\nincludeBuild('../Lattice') {\n    dependencySubstitution {\n${subs.join("\n")}\n    }\n}\nincludeBuild('../Lattice/modules/gradle-plugin')`
         : `pluginManagement {\n    repositories {\n        gradlePluginPortal()\n    }\n}\n\nrootProject.name = '${modId}'`;
 
     const latticeVersion = buildMode === "local" ? `${SITE_META.version}-nightly-local` : SITE_META.version;
@@ -65,7 +65,7 @@ export function ModStarter({ lang }) {
     if (usesShaderV8) {
       extraDeps.push(
         `\n    // V8 Shader DSL. The aggregate already contains the Java shader classes.`,
-        ...(buildMode === "local" ? [`    // In KasugaLibNext: ./gradlew :modules:shader-v8:publishMavenJavaPublicationToMavenLocal`] : []),
+        ...(buildMode === "local" ? [`    // In Lattice: ./gradlew :modules:shader-v8:publishMavenJavaPublicationToMavenLocal`] : []),
         `    def shaderV8 = 'cn.kycraft.lattice:shader-v8:${latticeVersion}'`,
         `    implementation(shaderV8) { exclude group: 'cn.kycraft.lattice', module: 'shader' }`,
         `    additionalRuntimeClasspath(shaderV8) { exclude group: 'cn.kycraft.lattice', module: 'shader' }`,

@@ -9,7 +9,7 @@ import { flattenNav, loadNavTree } from "./nav-data.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const websiteRoot = path.resolve(__dirname, "..");
-const docRoot = path.resolve(process.argv[2] ?? path.join(websiteRoot, "../KasugaLibNext/doc"));
+const docRoot = path.resolve(process.argv[2] ?? path.join(websiteRoot, "../Lattice/doc"));
 const mkdocsPath = path.resolve(process.argv[3] ?? path.join(websiteRoot, "../KasugaLib-Documentation/mkdocs.yml"));
 
 if (!fs.existsSync(path.join(docRoot, "README.md"))) {
