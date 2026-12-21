@@ -5,6 +5,7 @@ import { JavadocPage } from "./pages/JavadocPage.jsx";
 import { Header } from "./components/Header.jsx";
 import { SearchDialog } from "./components/SearchDialog.jsx";
 import { useColorScheme } from "./hooks/useColorScheme.js";
+import { DownloadsPage } from "./pages/DownloadsPage.jsx";
 import { DocsPage } from "./pages/DocsPage.jsx";
 import { HomePage } from "./pages/HomePage.jsx";
 import { ModulesPage } from "./pages/ModulesPage.jsx";
@@ -80,6 +81,7 @@ export function App() {
         <Routes>
           <Route path="/" element={<HomePage lang="zh" />} />
           <Route path="/index.html" element={<Navigate to="/" replace />} />
+          <Route path="/downloads" element={<DownloadsPage lang="zh" />} />
           <Route path="/modules" element={<ModulesPage lang="zh" />} />
           <Route path="/showcase" element={<ShowcasePage lang="zh" />} />
           <Route path="/docs" element={<Navigate to="/docs/README" replace />} />
@@ -88,6 +90,7 @@ export function App() {
 
           <Route path="/en" element={<HomePage lang="en" />} />
           <Route path="/en/index.html" element={<Navigate to="/en" replace />} />
+          <Route path="/en/downloads" element={<DownloadsPage lang="en" />} />
           <Route path="/en/modules" element={<ModulesPage lang="en" />} />
           <Route path="/en/showcase" element={<ShowcasePage lang="en" />} />
           <Route path="/en/docs" element={<Navigate to="/en/docs/README" replace />} />

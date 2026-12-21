@@ -24,6 +24,7 @@ export function Header({ lang, colorScheme, onOpenSearch }) {
   const guidesBase = docsBase + "/guides";
   const docsPath = docsBase + "/README";
   const guidesPath = guidesBase + "/README";
+  const downloadsPath = isZh ? "/downloads" : "/en/downloads";
   const modulesPath = isZh ? "/modules" : "/en/modules";
   const showcasePath = isZh ? "/showcase" : "/en/showcase";
   const starterPath = `${homePath}#starter`;
@@ -41,6 +42,7 @@ export function Header({ lang, colorScheme, onOpenSearch }) {
 
   const activeKey = (() => {
     const path = location.pathname.replace(/\/$/, "");
+    if (path === downloadsPath) return "downloads";
     if (path === modulesPath) return "modules";
     if (path === showcasePath) return "showcase";
     if (path === docsBase + "/reference/README") return "javadoc";
@@ -54,6 +56,7 @@ export function Header({ lang, colorScheme, onOpenSearch }) {
   const navItems = isZh
     ? [
         { key: "home", label: "概览", to: homePath },
+        { key: "downloads", label: "下载", to: downloadsPath },
         { key: "showcase", label: "能力展示", to: showcasePath },
         { key: "docs", label: "文档", to: docsPath },
         { key: "javadoc", label: "Javadoc", to: docsBase + "/reference/README" },
@@ -63,6 +66,7 @@ export function Header({ lang, colorScheme, onOpenSearch }) {
       ]
     : [
         { key: "home", label: "Overview", to: homePath },
+        { key: "downloads", label: "Downloads", to: downloadsPath },
         { key: "showcase", label: "Showcase", to: showcasePath },
         { key: "docs", label: "Docs", to: docsPath },
         { key: "javadoc", label: "Javadoc", to: docsBase + "/reference/README" },

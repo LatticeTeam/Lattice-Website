@@ -40,6 +40,8 @@ writeRouteShell("/en/modules", {
   lang: "en",
   title: "Modules & Ecosystem — Lattice"
 });
+writeRouteShell("/downloads", { lang: "zh-CN", title: "下载 Lattice" });
+writeRouteShell("/en/downloads", { lang: "en", title: "Download Lattice" });
 writeRouteShell("/showcase", { lang: "zh-CN", title: SHOWCASE.zh.pageTitle });
 writeRouteShell("/en/showcase", { lang: "en", title: SHOWCASE.en.pageTitle });
 writeRouteShell("/docs", {
@@ -68,4 +70,4 @@ for (const doc of navData.slugs) {
 }
 
 fs.writeFileSync(path.join(distDir, "404.html"), baseHtml, "utf-8");
-console.log(`Prerendered ${navData.slugs.length * 2 + 7} static SPA route shells + 404.html.`);
+console.log(`Prerendered ${navData.slugs.length * 2 + 9} static SPA route shells + 404.html.`);

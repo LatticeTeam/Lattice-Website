@@ -1,0 +1,21 @@
+@layer pages {
+  .downloads-page > .container {
+    max-inline-size: 60rem;
+    padding-block-end: clamp(3rem, 7vw, 6rem);
+  }
+
+  .download-release {
+    margin-block-end: clamp(2.5rem, 6vw, 4rem);
+  }
+
+  .download-release code {
+    overflow-wrap: anywhere;
+  }
+
+  .download-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-block-start: 1.25rem;
+  }
+}

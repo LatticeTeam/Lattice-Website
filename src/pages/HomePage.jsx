@@ -19,6 +19,7 @@ export function HomePage({ lang }) {
       : "Lattice | Modding library for Minecraft 1.21.1 NeoForge";
   }, [isZh]);
 
+  const downloadsPath = isZh ? "/downloads" : "/en/downloads";
   const docsBase = isZh ? "/docs" : "/en/docs";
   const docStats = navData.stats;
   const pillars = PILLARS[lang];
@@ -85,7 +86,7 @@ export function HomePage({ lang }) {
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14" /></svg>
                 {isZh ? "阅读文档" : "Read the docs"}
               </a>
-              <a className="btn gradle-link" href="#starter">{isZh ? "配置 Gradle" : "Configure Gradle"}
+              <a className="btn gradle-link" href={downloadsPath} onClick={(e) => onNavClick(e, downloadsPath)}>{isZh ? "下载" : "Download"}
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 3v17m-7-7 7 7 7-7" /></svg></a>
             </div>
           </div>

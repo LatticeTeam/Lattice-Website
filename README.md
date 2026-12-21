@@ -5,6 +5,7 @@ The [Lattice website](https://lib.kycraft.cn/) uses React 19 and Vite. The Chine
 ## Features
 
 - **Developer overview**: The Lattice wordmark sits alongside a muted rendering reel with chapter selection, pause and replay. Reduced-motion mode displays a static wordmark and poster. The page includes a code switcher (`Registry DSL`, `WorldLights`, `Shader DSL`, `Data-Driven v2`), 6 capability pillars, an interactive architecture inspector, a Gradle/Java configurator, a module explorer, benchmarks, and the `KuaYue` consumer spotlight.
+- **Downloads** at `/downloads` and `/en/downloads`: a pinned NeoForge nightly JAR, the live KyCraft Maven version index, and dependency snippets. Verify the JAR and POM before updating the pin in `src/data/downloads.mjs`.
 - **Rendering showcase** at `/showcase` and `/en/showcase`. Watch Nebula Warp Flight, Dustlight, and Gravity Reversal. Each demo links to its related guide.
 - **Documentation in Chinese and English**
   - Compiled from Lattice's bilingual Markdown into checked-in page data and search indexes. Code examples and documentation use Cascadia Code and share the same syntax colors.

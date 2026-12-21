@@ -8,6 +8,7 @@ import "./styles/base.css";
 import "./styles/components.css";
 import "./styles/code.css";
 import "./styles/home.css";
+import "./styles/downloads.css";
 import "./styles/docs.css";
 import "./styles/javadoc.css";
 import "./styles/showcase.css";
