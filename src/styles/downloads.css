@@ -23,11 +23,23 @@
     font: inherit;
     color: white;
     background: #202020;
-    border: 1px solid #555;
+    border: 1px solid #808080;
     border-radius: 6px;
     padding: 8px 12px;
     max-width: 100%;
     cursor: pointer;
+  }
+
+  .release-version .retry-btn {
+    min-height: 44px;
+    padding: 8px 18px;
+    border-radius: var(--radius-control);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .release-version .retry-btn:hover {
+    background: #2b2b2b;
   }
 
   .release-info h1 {

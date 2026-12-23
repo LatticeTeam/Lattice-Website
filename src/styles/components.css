@@ -13,6 +13,7 @@
     min-block-size: var(--header-height);
     display: flex;
     align-items: center;
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
     background: rgb(9 11 14 / 0.94);
     border-block-end: 1px solid rgb(255 255 255 / 0.08);
     color-scheme: dark;
@@ -279,7 +280,7 @@
     margin-block-start: 0.5rem;
     padding: 0.4rem;
     min-inline-size: 11.5rem;
-    border-radius: 14px;
+    border-radius: var(--radius-card);
     border: 1px solid var(--border-subtle);
     background-color: var(--bg-elevated);
     box-shadow: var(--shadow-popover);
@@ -305,13 +306,13 @@
     background-color: var(--bg-muted);
   }
 
-  .theme-option[aria-checked="true"] {
+  .theme-option[aria-pressed="true"] {
     color: var(--bg-canvas);
     background-color: var(--text-primary);
     font-weight: 600;
   }
 
-  .theme-option[aria-checked="true"] small {
+  .theme-option[aria-pressed="true"] small {
     color: inherit;
     opacity: 0.72;
   }
@@ -364,7 +365,7 @@
     appearance: none;
     min-inline-size: 0;
     inline-size: 100%;
-    border: 1px solid var(--border-subtle);
+    border: 1px solid var(--border-control);
     border-radius: var(--radius-card);
     padding: 11px 13px;
     background: var(--bg-elevated);
@@ -379,6 +380,9 @@
   .inline-input:focus {
     border-color: var(--text-primary);
     background: var(--bg-elevated);
+  }
+
+  .inline-input:focus-visible {
     outline: 2px solid var(--text-primary);
     outline-offset: 2px;
   }
@@ -484,29 +488,37 @@
     border: 0;
     border-radius: 0;
     background: transparent;
-    outline: 0;
   }
 
   .search-dialog-input:focus {
     background: transparent;
-    outline: 0;
+  }
+
+  .search-dialog-input:focus-visible {
+    outline: 2px solid var(--link-text);
+    outline-offset: 3px;
+    border-radius: 6px;
   }
 
   .search-dialog-close {
-    min-inline-size: 2.35rem;
-    min-block-size: 2.35rem;
-    padding-inline: 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 2.4rem;
+    min-block-size: 2.4rem;
+    padding-inline: 0.7rem;
     border-radius: var(--radius-control);
+    border: 1px solid var(--border-control);
     font-size: 12px;
     font-weight: 600;
     color: var(--text-secondary);
-    background: var(--bg-muted);
+    background: transparent;
     transition: var(--hover-transition);
   }
 
   .search-dialog-close:hover {
     color: var(--text-primary);
-    background: var(--bg-pressed);
+    background: var(--bg-muted);
   }
 
   .search-results {
@@ -557,7 +569,7 @@
   }
 
   .search-result-section {
-    font-size: 0.72rem;
+    font-size: 0.78rem;
     font-weight: 600;
     padding-block: 0.15rem;
     padding-inline: 0.55rem;
@@ -704,7 +716,7 @@
     padding-inline: 0.72rem;
     border-radius: var(--radius-control);
     color: var(--code-text);
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     font-weight: 500;
     border: 1px solid transparent;
     transition: var(--hover-transition);
@@ -731,7 +743,7 @@
     border-block-start: 1px solid rgb(255 255 255 / 0.08);
     background-color: #090b0e;
     color: #b9c0ca;
-    padding-block: 56px 32px;
+    padding-block: 56px calc(32px + env(safe-area-inset-bottom));
     font-size: 0.9rem;
     color-scheme: dark;
 
@@ -813,7 +825,36 @@
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    font-size: 0.8rem;
+    font-size: 0.85rem;
     color: #8f98a6;
+  }
+
+  @media (pointer: coarse) {
+    .menu-button,
+    .search-trigger,
+    .icon-pill-btn,
+    .lang-link {
+      min-block-size: 44px;
+      min-inline-size: 44px;
+    }
+
+    .site-menu a,
+    .site-header.is-wide .site-menu a {
+      min-block-size: 44px;
+    }
+
+    .theme-option { min-block-size: 44px; }
+    .code-tab { min-block-size: 44px; }
+    .copy-btn { min-block-size: 44px; padding-inline: 0.9rem; }
+    .search-dialog-close { min-inline-size: 44px; min-block-size: 44px; }
+
+    .footer-col a {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2em;
+      min-block-size: 44px;
+    }
+
+    .footer-col ul { gap: 0; }
   }
 }

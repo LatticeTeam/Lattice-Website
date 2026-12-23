@@ -214,7 +214,7 @@
       animation: content-enter 400ms var(--ease-out);
     }
 
-    .docs-prose, .module-groups, .code-panel:not([hidden]) {
+    .docs-prose, .code-panel:not([hidden]) {
       animation: content-enter 220ms var(--ease-out);
     }
 

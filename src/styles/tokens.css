@@ -28,6 +28,7 @@
     --brand: var(--color-ink);
     --border-subtle: var(--color-hairline);
     --border-strong: #b4bdc9;
+    --border-control: #767f8c;
     --border-on-ink: #2c3139;
     --error-text: #a82727;
 
@@ -46,7 +47,7 @@
     --text-subheading: 20px;
     --text-body-lg: 17px;
     --text-body: 15px;
-    --text-label: 12px;
+    --text-label: 13px;
     --header-height: 64px;
     --container-max: 1200px;
     --page-max: 760px;
@@ -82,9 +83,28 @@
     --brand: #ffffff;
     --border-subtle: var(--color-hairline);
     --border-strong: #3b4450;
+    --border-control: #667080;
     --error-text: #ffa6a0;
     --overlay: rgb(0 0 0 / 0.68);
     --shadow-popover: 0 20px 60px rgb(0 0 0 / 0.5);
+  }
+
+  @media (prefers-contrast: more) {
+    :root {
+      --border-subtle: #9aa4b2;
+      --border-strong: #6e7988;
+      --border-control: #4f5967;
+      --text-secondary: #1d232b;
+      --text-muted: #3d4653;
+    }
+
+    :root[data-theme="dark"] {
+      --border-subtle: #5d6877;
+      --border-strong: #8b96a6;
+      --border-control: #a2adbc;
+      --text-secondary: #eef2f7;
+      --text-muted: #c5cedb;
+    }
   }
 
   @media (max-width: 639px) {
@@ -105,6 +125,7 @@
       --text-secondary: CanvasText;
       --text-muted: GrayText;
       --link-text: LinkText;
+      --border-control: ButtonBorder;
       --color-link-blue: Highlight;
       --brand: CanvasText;
     }

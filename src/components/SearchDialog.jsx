@@ -98,8 +98,6 @@ export function SearchDialog({ lang, isOpen, onClose }) {
       .then((data) => {
         if (controller.signal.aborted) return;
         setLoadedLang(lang);
-        for (const item of data) {
-        }
         setIndex(data);
       })
       .catch(() => {
@@ -271,9 +269,9 @@ export function SearchDialog({ lang, isOpen, onClose }) {
     >
       <div className="search-dialog-inner">
         <div className="search-dialog-head">
-          <h1 id="search-dialog-title" className="visually-hidden">
+          <h2 id="search-dialog-title" className="visually-hidden">
             {isZh ? "搜索 Lattice 文档" : "Search Lattice Documentation"}
-          </h1>
+          </h2>
           <search>
             <label htmlFor="search-input" className="visually-hidden">
               {isZh ? "输入关键词搜索文档" : "Filter documentation pages"}

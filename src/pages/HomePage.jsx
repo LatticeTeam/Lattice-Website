@@ -122,8 +122,13 @@ export function HomePage({ lang }) {
                 <article key={p.id} className="pillar-card">
                   <h3>{p.title}</h3>
                   <p className="muted">{p.body}</p>
-                  <a className="pillar-link" href={href} onClick={(e) => onNavClick(e, href)}>
-                    {p.linkText} →
+                  <a
+                    className="pillar-link"
+                    href={href}
+                    aria-label={isZh ? `${p.linkText}：${p.title}` : `${p.linkText}: ${p.title}`}
+                    onClick={(e) => onNavClick(e, href)}
+                  >
+                    {p.linkText} <span aria-hidden="true">→</span>
                   </a>
                 </article>
               );
@@ -188,7 +193,7 @@ export function HomePage({ lang }) {
             </ul>
             <p style={{ marginBlockStart: "1.15rem" }}>
               <a className="pillar-link" href={`${docsBase}/meta/users`} onClick={(e) => onNavClick(e, `${docsBase}/meta/users`)}>
-                {isZh ? "看跨越怎么接入 →" : "See how KuaYue uses it →"}
+                {isZh ? "看跨越怎么接入" : "See how KuaYue uses it"} <span aria-hidden="true">→</span>
               </a>
             </p>
           </article>

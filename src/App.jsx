@@ -6,6 +6,7 @@ import { Header } from "./components/Header.jsx";
 import { SearchDialog } from "./components/SearchDialog.jsx";
 import { useColorScheme } from "./hooks/useColorScheme.js";
 import { DownloadsPage } from "./pages/DownloadsPage.jsx";
+import { NotFoundPage } from "./pages/NotFoundPage.jsx";
 import { DocsPage } from "./pages/DocsPage.jsx";
 import { HomePage } from "./pages/HomePage.jsx";
 import { ModulesPage } from "./pages/ModulesPage.jsx";
@@ -97,7 +98,7 @@ export function App() {
           <Route path="/en/docs/reference/README" element={<JavadocPage lang="en" />} />
           <Route path="/en/docs/*" element={<DocsPage lang="en" resolvedDark={colorScheme.resolvedDark} />} />
 
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFoundPage lang={lang} />} />
         </Routes>
       </main>
 

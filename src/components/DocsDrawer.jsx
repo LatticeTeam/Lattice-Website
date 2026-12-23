@@ -221,7 +221,7 @@ export function DocsDrawer({ navTree, currentSlug, lang, openTriggerRef, drawerO
   };
 
   return (
-    <aside
+    <div
       ref={hostRef}
       id="docs-sidebar-host"
       className="docs-sidebar-host"
@@ -234,7 +234,7 @@ export function DocsDrawer({ navTree, currentSlug, lang, openTriggerRef, drawerO
       <div ref={scrollerRef} className="docs-drawer-scroller">
         <nav ref={sheetRef} className="docs-drawer-sheet" aria-label={isZh ? "文档侧边目录" : "Documentation sidebar"}>
           <div className="drawer-head">
-            <strong>{isZh ? "Lattice 文档" : "Documentation"}</strong>
+            <strong>{isZh ? "目录" : "Contents"}</strong>
             <button
               ref={closeBtnRef}
               type="button"
@@ -256,6 +256,6 @@ export function DocsDrawer({ navTree, currentSlug, lang, openTriggerRef, drawerO
           </ul>
         </nav>
       </div>
-    </aside>
+    </div>
   );
 }

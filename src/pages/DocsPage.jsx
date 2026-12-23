@@ -64,6 +64,7 @@ export function DocsPage({ lang, resolvedDark }) {
   useEffect(() => {
     if (!doc) return;
     const prose = proseRef.current;
+    if (!prose) return;
     for (const link of prose.querySelectorAll(".heading-anchor")) {
       link.removeAttribute("aria-hidden");
       const heading = link.parentElement.textContent.replace(/#$/, "").trim();
@@ -71,6 +72,44 @@ export function DocsPage({ lang, resolvedDark }) {
     }
     for (const button of prose.querySelectorAll(".copy-btn")) {
       button.setAttribute("aria-live", "polite");
+    }
+    for (const figure of prose.querySelectorAll(".doc-code-figure")) {
+      const pre = figure.querySelector("pre");
+      if (pre) {
+        pre.removeAttribute("role");
+        pre.removeAttribute("aria-label");
+        pre.setAttribute("tabindex", "0");
+      }
+      if (!figure.querySelector("figcaption")) {
+        const label =
+          figure.querySelector(".code-panel-bar span")?.textContent?.trim() ||
+          (isZh ? "代码" : "Code");
+        const caption = document.createElement("figcaption");
+        caption.className = "visually-hidden";
+        caption.textContent = isZh ? `${label} 代码示例` : `${label} code example`;
+        figure.prepend(caption);
+      }
+    }
+    for (const link of prose.querySelectorAll('a[target="_blank"]')) {
+      if (link.querySelector(".visually-hidden")) continue;
+      const note = document.createElement("span");
+      note.className = "visually-hidden";
+      note.textContent = isZh ? "（在新标签页打开）" : " (opens in a new tab)";
+      link.append(note);
+    }
+    for (const wrap of prose.querySelectorAll(".table-wrap")) {
+      wrap.setAttribute("tabindex", "0");
+    }
+    // Keep table semantics explicit when narrow layouts restyle table parts as blocks.
+    for (const table of prose.querySelectorAll("table")) {
+      table.setAttribute("role", "table");
+      for (const group of table.querySelectorAll("thead, tbody")) group.setAttribute("role", "rowgroup");
+      for (const row of table.querySelectorAll("tr")) row.setAttribute("role", "row");
+      for (const cell of table.querySelectorAll("th")) {
+        cell.setAttribute("role", "columnheader");
+        if (cell.closest("thead") && !cell.hasAttribute("scope")) cell.setAttribute("scope", "col");
+      }
+      for (const cell of table.querySelectorAll("td")) cell.setAttribute("role", "cell");
     }
   }, [doc, isZh]);
 
@@ -81,6 +120,8 @@ export function DocsPage({ lang, resolvedDark }) {
     requestAnimationFrame(() => {
       const target = document.getElementById(id);
       if (target) {
+        if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+        target.focus({ preventScroll: true });
         target.scrollIntoView();
       }
     });
@@ -105,7 +146,7 @@ export function DocsPage({ lang, resolvedDark }) {
     }
 
     let cancelled = false;
-    import("mermaid").then(({ default: mermaid }) => {
+    import("mermaid").then(async ({ default: mermaid }) => {
       if (cancelled) return;
       mermaid.initialize({
         startOnLoad: false,
@@ -126,13 +167,49 @@ export function DocsPage({ lang, resolvedDark }) {
         sequence: { useMaxWidth: false },
         state: { useMaxWidth: false }
       });
-      mermaid.run({ nodes: mermaidBlocks });
+      await mermaid.run({ nodes: mermaidBlocks });
+      if (cancelled) return;
+
+      let index = 0;
+      for (const figure of container.querySelectorAll(".mermaid-figure")) {
+        index += 1;
+        for (const old of figure.querySelectorAll(".mermaid-desc")) old.remove();
+        const caption = figure.querySelector("figcaption");
+        const svg = figure.querySelector("svg");
+        const labels = svg
+          ? Array.from(svg.querySelectorAll("text, .nodeLabel"))
+              .map((node) => node.textContent.replace(/\s+/g, " ").trim())
+              .filter((text, i, all) => text && all.indexOf(text) === i)
+          : [];
+        let headingNode = figure.previousElementSibling;
+        while (headingNode && !/^H[1-4]$/.test(headingNode.tagName)) {
+          headingNode = headingNode.previousElementSibling;
+        }
+        const headingText = headingNode?.textContent.replace(/#$/, "").trim();
+        if (caption && /mermaid/i.test(caption.textContent) && headingText) {
+          caption.textContent = `${headingText} ${isZh ? "— Mermaid 图" : "— Mermaid diagram"}`;
+        }
+        const desc = document.createElement("p");
+        desc.id = `mermaid-desc-${index}`;
+        desc.className = "mermaid-desc visually-hidden";
+        desc.textContent = labels.length
+          ? (isZh ? `图中标签：${labels.join("；")}` : `Diagram labels: ${labels.join("; ")}`)
+          : (isZh ? "Mermaid 图表" : "Mermaid diagram");
+        figure.append(desc);
+        figure.setAttribute("tabindex", "0");
+        if (svg) {
+          svg.removeAttribute("aria-labelledby");
+          svg.setAttribute("role", "img");
+          svg.setAttribute("aria-label", caption?.textContent || (isZh ? "Mermaid 图" : "Mermaid diagram"));
+          svg.setAttribute("aria-describedby", desc.id);
+        }
+      }
     });
 
     return () => {
       cancelled = true;
     };
-  }, [doc, resolvedDark]);
+  }, [doc, resolvedDark, isZh]);
 
   // Right-hand TOC Scrollspy (scroll-target-group aria-current sync + IntersectionObserver fallback)
   useEffect(() => {
@@ -246,13 +323,15 @@ export function DocsPage({ lang, resolvedDark }) {
               </p>
               <p>
                 <a href={`${docsBase}/README`} onClick={(e) => onNavLink(e, `${docsBase}/README`)}>
-                  {isZh ? "返回文档首页 →" : "Return to Documentation Home →"}
+                  {isZh ? "返回文档首页" : "Return to Documentation Home"} <span aria-hidden="true">→</span>
                 </a>
               </p>
             </div>
           ) : !doc ? (
             <div className="docs-prose" aria-busy="true">
-              <h1>{isZh ? "正在加载文档…" : "Loading documentation…"}</h1>
+              <p className="docs-loading" role="status">
+                {isZh ? "正在加载文档…" : "Loading documentation…"}
+              </p>
             </div>
           ) : (
             <>
@@ -286,7 +365,8 @@ export function DocsPage({ lang, resolvedDark }) {
               <div className="docs-meta-footer">
                 <span>{isZh ? `源文件: doc/${doc.sourceMdFile}` : `Source: doc/${doc.sourceMdFile}`}</span>
                 <a href={editUrl} target="_blank" rel="noopener noreferrer">
-                  {isZh ? "在 GitHub 编辑此页 ↗" : "Edit this page on GitHub ↗"}
+                  {isZh ? "在 GitHub 编辑此页" : "Edit this page on GitHub"} <span aria-hidden="true">↗</span>
+                  <span className="visually-hidden">{isZh ? "（在新标签页打开）" : "(opens in a new tab)"}</span>
                 </a>
               </div>
 
@@ -297,7 +377,7 @@ export function DocsPage({ lang, resolvedDark }) {
                     href={`${docsBase}/${doc.prev.slug}`}
                     onClick={(e) => onNavLink(e, `${docsBase}/${doc.prev.slug}`)}
                   >
-                    <span className="docs-pager-dir">← {isZh ? "上一篇" : "Previous"}</span>
+                    <span className="docs-pager-dir"><span aria-hidden="true">←</span> {isZh ? "上一篇" : "Previous"}</span>
                     <span className="docs-pager-title">{doc.prev.title}</span>
                   </a>
                 ) : (
@@ -310,7 +390,7 @@ export function DocsPage({ lang, resolvedDark }) {
                     href={`${docsBase}/${doc.next.slug}`}
                     onClick={(e) => onNavLink(e, `${docsBase}/${doc.next.slug}`)}
                   >
-                    <span className="docs-pager-dir">{isZh ? "下一篇" : "Next"} →</span>
+                    <span className="docs-pager-dir">{isZh ? "下一篇" : "Next"} <span aria-hidden="true">→</span></span>
                     <span className="docs-pager-title">{doc.next.title}</span>
                   </a>
                 ) : (

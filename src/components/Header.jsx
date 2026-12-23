@@ -18,6 +18,7 @@ export function Header({ lang, colorScheme, onOpenSearch }) {
   const [isWide, setIsWide] = useState(true);
   const [isMeasuring, setIsMeasuring] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [themeOpen, setThemeOpen] = useState(false);
 
   const homePath = isZh ? "/" : "/en";
   const docsBase = isZh ? "/docs" : "/en/docs";
@@ -158,6 +159,15 @@ export function Header({ lang, colorScheme, onOpenSearch }) {
     return () => pop.removeEventListener("toggle", onToggle);
   }, []);
 
+  // Expose theme popover open state for aria-expanded
+  useEffect(() => {
+    const pop = themePopRef.current;
+    if (!pop) return;
+    const onToggle = (event) => setThemeOpen(event.newState === "open");
+    pop.addEventListener("toggle", onToggle);
+    return () => pop.removeEventListener("toggle", onToggle);
+  }, []);
+
   const handleLinkClick = (event, to) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
     event.preventDefault();
@@ -172,23 +182,9 @@ export function Header({ lang, colorScheme, onOpenSearch }) {
   };
 
   const { mode, setMode, resolvedDark } = colorScheme;
-  const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K";
+  const platform = navigator.userAgentData?.platform || navigator.platform || "";
+  const shortcut = /Mac|iPhone|iPad/.test(platform) ? "⌘K" : "Ctrl K";
   const searchLabel = isZh ? "搜索文档…" : "Search docs…";
-  const themeLabel = isZh
-    ? mode === "system"
-      ? resolvedDark
-        ? "跟随系统(深)"
-        : "跟随系统(浅)"
-      : mode === "dark"
-        ? "深色"
-        : "浅色"
-    : mode === "system"
-      ? resolvedDark
-        ? "System (Dark)"
-        : "System (Light)"
-      : mode === "dark"
-        ? "Dark"
-        : "Light";
 
   return (
     <header
@@ -231,7 +227,8 @@ export function Header({ lang, colorScheme, onOpenSearch }) {
             ))}
             <li>
               <a href={SITE_META.repoUrl} target="_blank" rel="noopener noreferrer">
-                GitHub ↗
+                GitHub <span aria-hidden="true">↗</span>
+                <span className="visually-hidden">{isZh ? "（在新标签页打开）" : "(opens in a new tab)"}</span>
               </a>
             </li>
           </ul>
@@ -257,9 +254,11 @@ export function Header({ lang, colorScheme, onOpenSearch }) {
             className="lang-link"
             href={counterpartPath}
             hrefLang={isZh ? "en" : "zh-CN"}
+            lang={isZh ? "en" : "zh-CN"}
             onClick={(e) => handleLinkClick(e, counterpartPath)}
           >
             {isZh ? "EN" : "中文"}
+            <span className="visually-hidden">{isZh ? " — Switch to English" : " — 切换到中文"}</span>
           </a>
 
           <button
@@ -267,13 +266,14 @@ export function Header({ lang, colorScheme, onOpenSearch }) {
             type="button"
             className="icon-pill-btn theme-trigger"
             {...{ popovertarget: "theme-popover" }}
+            aria-controls="theme-popover"
+            aria-expanded={themeOpen}
             aria-label={isZh ? "切换颜色主题" : "Switch color theme"}
           >
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <circle cx="12" cy="12" r="4" />
               <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
             </svg>
-            <span className="visually-hidden">{themeLabel}</span>
           </button>
 
           <div
@@ -281,7 +281,7 @@ export function Header({ lang, colorScheme, onOpenSearch }) {
             id="theme-popover"
             className="theme-popover"
             {...{ popover: "auto" }}
-            role="radiogroup"
+            role="group"
             aria-label={isZh ? "颜色主题" : "Color theme"}
           >
             {[
@@ -293,8 +293,7 @@ export function Header({ lang, colorScheme, onOpenSearch }) {
                 key={opt.id}
                 type="button"
                 className="theme-option"
-                role="radio"
-                aria-checked={mode === opt.id}
+                aria-pressed={mode === opt.id}
                 onClick={() => {
                   setMode(opt.id);
                   try {

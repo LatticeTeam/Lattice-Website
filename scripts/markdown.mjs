@@ -134,16 +134,13 @@ export function renderMarkdown(mdSource, { currentRelPath, lang = "zh", copyImag
     })
   });
 
-  // Wrap tables cleanly for responsive horizontal scrolling
-  md.renderer.rules.table_open = () => `<div class="table-wrap"><table>`;
+  // Wrap tables cleanly for keyboard-accessible horizontal scrolling
+  md.renderer.rules.table_open = () => `<div class="table-wrap" tabindex="0"><table>`;
   md.renderer.rules.table_close = () => `</table></div>`;
-  if (currentRelPath === "README.md") {
-    // The index table switches to a grid on small screens. Keep column semantics explicit.
-    md.renderer.rules.th_open = (tokens, idx, options, env, self) => {
-      tokens[idx].attrSet("scope", "col");
-      return self.renderToken(tokens, idx, options);
-    };
-  }
+  md.renderer.rules.th_open = (tokens, idx, options, env, self) => {
+    if (!tokens[idx].attrGet("scope")) tokens[idx].attrSet("scope", "col");
+    return self.renderToken(tokens, idx, options);
+  };
 
   const renderImage = md.renderer.rules.image;
   md.renderer.rules.image = (tokens, idx, options, env, self) => {
@@ -182,10 +179,14 @@ export function renderMarkdown(mdSource, { currentRelPath, lang = "zh", copyImag
     const content = token.content;
 
     if (info.toLowerCase() === "mermaid") {
+      const heading = token.meta?.diagramHeading;
+      const caption = heading
+        ? `${heading} · Mermaid ${lang === "zh" ? "图" : "diagram"}`
+        : diagramCaption;
       return (
         `<figure class="mermaid-figure">` +
         `<div class="mermaid">${escapeHtml(content)}</div>` +
-        `<figcaption>${diagramCaption}</figcaption>` +
+        `<figcaption>${escapeHtml(caption)}</figcaption>` +
         `</figure>\n`
       );
     }
@@ -198,10 +199,12 @@ export function renderMarkdown(mdSource, { currentRelPath, lang = "zh", copyImag
       highlighted = escapeHtml(content);
     }
 
+    const langLabel = escapeHtml(info.toUpperCase());
     return (
       `<figure class="doc-code-figure code-surface">` +
-      `<div class="code-panel-bar"><span>${escapeHtml(info.toUpperCase())}</span><button type="button" class="copy-btn">${copyLabel}</button></div>` +
-      `<pre role="region" aria-label="${escapeHtml(info)} code" tabindex="0"><code class="hljs language-${escapeHtml(
+      `<figcaption class="visually-hidden">${lang === "zh" ? `${langLabel} 代码示例` : `${langLabel} code example`}</figcaption>` +
+      `<div class="code-panel-bar"><span>${langLabel}</span><button type="button" class="copy-btn">${copyLabel}</button></div>` +
+      `<pre tabindex="0"><code class="hljs language-${escapeHtml(
         info
       )}">${highlighted}</code></pre>` +
       `</figure>\n`
@@ -212,6 +215,7 @@ export function renderMarkdown(mdSource, { currentRelPath, lang = "zh", copyImag
   const env = {};
   const tokens = md.parse(mdSource, env);
   const summaryParts = [];
+  let currentSection = "";
 
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i];
@@ -227,11 +231,14 @@ export function renderMarkdown(mdSource, { currentRelPath, lang = "zh", copyImag
       if (level === 1 && !pageTitle) {
         pageTitle = plain;
       } else if (level === 2 || level === 3) {
+        currentSection = plain;
         const headingId = t.attrGet("id");
         if (headingId) {
           toc.push({ depth: level, id: headingId, text: plain });
         }
       }
+    } else if (t.type === "fence" && /^mermaid\b/i.test((t.info || "").trim())) {
+      t.meta = { ...(t.meta || {}), diagramHeading: currentSection };
     } else if (t.type === "inline" && tokens[i - 1]?.type !== "heading_open") {
       summaryParts.push(t.content);
     }

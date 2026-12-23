@@ -85,12 +85,14 @@ export function Footer({ lang }) {
             <ul>
               <li>
                 <a href={SITE_META.repoUrl} target="_blank" rel="noopener noreferrer">
-                  Lattice on GitHub ↗
+                  Lattice on GitHub <span aria-hidden="true">↗</span>
+                  <span className="visually-hidden">{isZh ? "（在新标签页打开）" : "(opens in a new tab)"}</span>
                 </a>
               </li>
               <li>
                 <a href={SITE_META.docsRepoUrl} target="_blank" rel="noopener noreferrer">
-                  {isZh ? "GitHub 上的文档 ↗" : "Documentation on GitHub ↗"}
+                  {isZh ? "GitHub 上的文档" : "Documentation on GitHub"} <span aria-hidden="true">↗</span>
+                  <span className="visually-hidden">{isZh ? "（在新标签页打开）" : "(opens in a new tab)"}</span>
                 </a>
               </li>
               <li>

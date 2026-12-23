@@ -276,12 +276,13 @@
     background: var(--bg-canvas);
   }
 
-  .api-tag-section h3 {
-    margin-block-end: 8px;
+  .api-tag-section :is(h2, h3, h4) {
+    margin-block: 0 8px;
     font-size: 12px;
+    line-height: 1.5;
     font-weight: 700;
-    text-transform: uppercase;
     letter-spacing: 0.07em;
+    text-transform: uppercase;
     color: var(--text-muted);
   }
 
@@ -395,7 +396,7 @@
     background: var(--bg-elevated);
     padding: 12px 14px;
     min-height: 48px;
-    border: 1px solid var(--border-subtle);
+    border: 1px solid var(--border-control);
     border-radius: var(--radius-card);
     font: 400 16px var(--font-sans);
     transition: var(--hover-transition);
@@ -491,7 +492,7 @@
     padding: clamp(16px, 2vw, 24px);
     background: var(--bg-elevated);
     border: 1px solid var(--border-subtle);
-    border-radius: 14px;
+    border-radius: var(--radius-card);
     margin-bottom: 12px;
   }
 
@@ -552,5 +553,11 @@
     .api-row span:first-child { display: none; }
     .api-tag-row { grid-template-columns: minmax(0, 1fr); gap: 2px 0 10px; }
     .api-tag-list dd { margin-block-end: 8px; }
+  }
+
+  @media (pointer: coarse) {
+    .api-pages button { min-height: 44px; }
+    .api-sections a,
+    .api-summary a { display: inline-flex; align-items: center; min-block-size: 44px; }
   }
 }

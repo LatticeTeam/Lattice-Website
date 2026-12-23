@@ -37,7 +37,7 @@ export function DownloadsPage({ lang }) {
       <header className="download-release">
         <div className="container">
           <div className="release-info">
-            <div className="release-version" role="status">
+            <div className="release-version">
               {build ? (
                 <>
                   <select aria-label={isZh ? "选择 Nightly 版本" : "Select nightly build"}
@@ -48,17 +48,30 @@ export function DownloadsPage({ lang }) {
                       </option>
                     ))}
                   </select>
-                  {build.sourceUrl && <a href={build.sourceUrl}>{isZh ? "源码" : "Source"} ↗</a>}
+                  {build.sourceUrl && (
+                    <a href={build.sourceUrl}>
+                      {isZh ? "源码" : "Source"} <span aria-hidden="true">↗</span>
+                    </a>
+                  )}
                 </>
               ) : failed ? (
                 <>
-                  {isZh ? "无法获取版本列表" : "Could not load builds"}
-                  <button onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>
+                  <span>{isZh ? "无法获取版本列表" : "Could not load builds"}</span>
+                  <button type="button" className="retry-btn" onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>
                     {isZh ? "重试" : "Retry"}
                   </button>
                 </>
-              ) : (isZh ? "正在获取 Nightly 版本…" : "Loading nightly builds…")}
+              ) : (
+                <span>{isZh ? "正在获取 Nightly 版本…" : "Loading nightly builds…"}</span>
+              )}
             </div>
+            <p className="visually-hidden" role="status">
+              {build
+                ? ""
+                : failed
+                  ? (isZh ? "无法获取版本列表" : "Could not load builds")
+                  : (isZh ? "正在获取 Nightly 版本…" : "Loading nightly builds…")}
+            </p>
             <h1 id="downloads-title">{title}</h1>
             <p>{isZh ? <>将下载的 JAR 放入游戏目录下的 <code>mods</code> 文件夹。</>
               : <>Place the JAR in your Minecraft <code>mods</code> folder.</>}</p>

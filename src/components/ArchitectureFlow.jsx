@@ -98,6 +98,13 @@ export function ArchitectureFlow({ lang }) {
             </text>
           </svg>
 
+          <ol className="visually-hidden">
+            <li>{isZh ? "游戏刻：ProxySession 在每刻收集并同步游戏对象的状态。" : "Game tick: ProxySession collects and syncs game object state each tick."}</li>
+            <li>{isZh ? "动画和物理：AnimationScope 运行 IK 解算和 Box3D 物理。" : "Animation and physics: AnimationScope runs IK solving and Box3D physics."}</li>
+            <li>{isZh ? "绘制画面：渲染线程用 Batcher 提交批次并处理光照。" : "Drawing a frame: the render thread submits batches with Batcher and applies lights."}</li>
+            <li>{isZh ? "资源和脚本：VFS 与脚本提供资源快照和调度票据。" : "Resources and scripts: VFS and scripts provide resource snapshots and scheduling tickets."}</li>
+          </ol>
+
           <div className="arch-node-grid" role="group" aria-label={isZh ? "选择要看的部分" : "Choose a topic"}>
             {buttons.map((b) => (
               <button
@@ -114,8 +121,8 @@ export function ArchitectureFlow({ lang }) {
           </div>
         </div>
 
-        <div className="arch-inspector" aria-live="polite">
-          <div>
+        <div className="arch-inspector">
+          <div aria-live="polite">
             <h3>{current.title}</h3>
             <p className="muted" style={{ marginBlock: "0.65rem 0.9rem", fontSize: "0.93rem" }}>
               {current.summary}

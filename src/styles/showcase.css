@@ -25,6 +25,22 @@
     max-inline-size: 72ch;
   }
 
+  .not-found-page {
+    max-inline-size: 860px;
+    padding-block: clamp(36px, 5vw, 72px) clamp(64px, 7vw, 96px);
+  }
+
+  .not-found-page h1 {
+    margin-block-end: 14px;
+  }
+
+  .not-found-page > p {
+    color: var(--text-secondary);
+    font-size: 17px;
+    line-height: 1.7;
+    max-inline-size: 60ch;
+  }
+
   .showcase-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
@@ -70,7 +86,7 @@
 
   .showcase-topics {
     color: var(--text-muted);
-    font: 12px/1.5 var(--font-mono);
+    font: 13px/1.5 var(--font-mono);
   }
 
   .showcase-details a {

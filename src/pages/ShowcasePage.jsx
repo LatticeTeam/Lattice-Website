@@ -39,7 +39,9 @@ export function ShowcasePage({ lang }) {
                 <h2 id={id}>{title}</h2>
                 <p className="showcase-topics">{topics}</p>
                 <p id={id + "-description"} className="showcase-description">{description}</p>
-                <Link to={docsBase + "/" + guide}>{link} →</Link>
+                <Link to={docsBase + "/" + guide}>
+                  {link} <span aria-hidden="true">→</span>
+                </Link>
               </div>
             </article>
           );
