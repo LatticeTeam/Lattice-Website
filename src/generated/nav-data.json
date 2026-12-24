@@ -1,9 +1,9 @@
 {
   "stats": {
-    "total": 85,
+    "total": 87,
     "gettingStarted": 7,
     "guides": 28,
-    "reference": 1,
+    "reference": 3,
     "explanation": 38,
     "meta": 10
   },
@@ -249,7 +249,20 @@
       "titleZh": "Javadoc",
       "titleEn": "Javadoc",
       "indexSlug": "reference/README",
-      "children": []
+      "children": [
+        {
+          "type": "page",
+          "slug": "reference/api-capabilities",
+          "titleZh": "API 能力列表",
+          "titleEn": "API Capabilities"
+        },
+        {
+          "type": "page",
+          "slug": "reference/train-carriage-devices",
+          "titleZh": "列车与车厢设备",
+          "titleEn": "Train and Carriage Devices"
+        }
+      ]
     },
     {
       "type": "group",
@@ -787,6 +800,18 @@
       "unlisted": false
     },
     {
+      "slug": "reference/api-capabilities",
+      "titleZh": "API 能力列表",
+      "titleEn": "API Capabilities",
+      "unlisted": false
+    },
+    {
+      "slug": "reference/train-carriage-devices",
+      "titleZh": "列车与车厢设备",
+      "titleEn": "Train and Carriage Devices",
+      "unlisted": false
+    },
+    {
       "slug": "explanation/README",
       "titleZh": "原理与设计",
       "titleEn": "Explanations and Design",
@@ -1073,6 +1098,18 @@
       "titleZh": "换装示例验证记录与性能基线",
       "titleEn": "Wardrobe Example Verification Record and Performance Baseline",
       "unlisted": false
+    },
+    {
+      "slug": "guides/canvas2d",
+      "titleZh": "用 Canvas2D 绘制文字和图形",
+      "titleEn": "Drawing text and shapes with Canvas2D",
+      "unlisted": true
+    },
+    {
+      "slug": "reference/ci-publication",
+      "titleZh": "CI 构建与 Maven 发布",
+      "titleEn": "CI Builds and Maven Publication",
+      "unlisted": true
     }
   ]
 }

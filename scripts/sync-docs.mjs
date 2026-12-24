@@ -25,7 +25,35 @@ fs.mkdirSync(generatedDir, { recursive: true });
 fs.mkdirSync(path.join(publicDocsDir, "zh"), { recursive: true });
 fs.mkdirSync(path.join(publicDocsDir, "en"), { recursive: true });
 
-const navTree = loadNavTree(mkdocsPath, docRoot);
+let navTree = loadNavTree(mkdocsPath, docRoot);
+const exists = (mdPath) => fs.existsSync(path.join(docRoot, mdPath));
+// Preserve the published bilingual navigation when the companion MkDocs
+// configuration still references documentation that has since moved.
+if (flattenNav(navTree).some((p) => !exists(p.mdPath))) {
+  const previous = JSON.parse(fs.readFileSync(path.join(generatedDir, "nav-data.json"), "utf-8"));
+  function restoreTree(nodes) {
+    return nodes.flatMap(({ type, titleZh, titleEn, slug, indexSlug, children }) => {
+      if (type === "page") {
+        const mdPath = slug + ".md";
+        return exists(mdPath) ? [{ type, titleZh, titleEn, mdPath }] : [];
+      }
+      const indexPath = indexSlug && exists(indexSlug + ".md") ? indexSlug + ".md" : undefined;
+      const restored = restoreTree(children || []);
+      return indexPath || restored.length ? [{ type, titleZh, titleEn, indexPath, children: restored }] : [];
+    });
+  }
+  navTree = restoreTree(previous.tree);
+}
+const reference = navTree.find((node) => node.type === "group" && node.indexPath === "reference/README.md");
+if (reference) {
+  const listed = new Set(flattenNav(navTree).map((p) => p.mdPath));
+  for (const [mdPath, titleZh, titleEn] of [
+    ["reference/api-capabilities.md", "API 能力列表", "API Capabilities"],
+    ["reference/train-carriage-devices.md", "列车与车厢设备", "Train and Carriage Devices"]
+  ]) {
+    if (exists(mdPath) && !listed.has(mdPath)) reference.children.push({ type: "page", mdPath, titleZh, titleEn });
+  }
+}
 // The external MkDocs navigation still uses earlier names in a few labels.
 // Keep repository paths, URL slugs and the translated page contents intact.
 function updateTitles(nodes) {
