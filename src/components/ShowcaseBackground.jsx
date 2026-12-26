@@ -1,109 +1,106 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { SHOWCASE_DEMOS } from "../data/showcase.mjs";
+import { useMediaQuery } from "../hooks/useMediaQuery.js";
+import { Icon } from "./Icon.jsx";
 
-const motionQuery = "(prefers-reduced-motion: reduce)";
 const mediaBase = import.meta.env.BASE_URL + "media/";
 
 export function ShowcaseBackground({ lang, children }) {
+  const isZh = lang === "zh";
+  const reduced = useMediaQuery("(prefers-reduced-motion: reduce)");
   const videoRef = useRef(null);
-  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia(motionQuery).matches);
+  const barsRef = useRef(null);
   const [playing, setPlaying] = useState(false);
+  const [ended, setEnded] = useState(false);
   const [chapter, setChapter] = useState(0);
   const [failed, setFailed] = useState(false);
-  const isZh = lang === "zh";
-  const showVideo = !failed;
   const poster = mediaBase + "showcase-reel.jpg";
+  const wantsPlayback = useRef(!reduced && !navigator.connection?.saveData);
 
   useEffect(() => {
-    const query = window.matchMedia(motionQuery);
-    const onChange = (event) => {
-      if (event.matches) {
-        videoRef.current?.pause();
-        setPlaying(false);
-      }
-      setReducedMotion(event.matches);
-    };
-    query.addEventListener("change", onChange);
-    return () => query.removeEventListener("change", onChange);
-  }, []);
-
-  function selectChapter(index) {
     const video = videoRef.current;
     if (!video) return;
-    video.currentTime = SHOWCASE_DEMOS[index].reelStart;
-    setChapter(index);
+    let visible = false;
+    if (reduced) wantsPlayback.current = false;
+
+    function syncPlayback() {
+      if (!visible || document.hidden || !wantsPlayback.current) video.pause();
+      else video.play().catch(() => setPlaying(false));
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      syncPlayback();
+    });
+    observer.observe(video);
+    document.addEventListener("visibilitychange", syncPlayback);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", syncPlayback);
+      video.pause();
+    };
+  }, [reduced, failed]);
+
+  function play(index) {
+    const video = videoRef.current;
+    if (index !== undefined || video.ended) video.currentTime = SHOWCASE_DEMOS[index ?? 0].reelStart;
+    wantsPlayback.current = true;
     video.play().catch(() => setPlaying(false));
   }
 
   function togglePlayback() {
-    const video = videoRef.current;
-    if (!video) return;
-    if (!video.paused) {
-      video.pause();
-      return;
-    }
-    if (video.ended) video.currentTime = 0;
-    video.play().catch(() => setPlaying(false));
+    if (videoRef.current.paused) return play();
+    wantsPlayback.current = false;
+    videoRef.current.pause();
   }
+
+  function updateProgress(event) {
+    const { currentTime, duration } = event.currentTarget;
+    if (!duration || !barsRef.current) return;
+    const current = SHOWCASE_DEMOS.findLastIndex(demo => demo.reelStart <= currentTime);
+    setChapter(current);
+    const start = SHOWCASE_DEMOS[current].reelStart;
+    const end = SHOWCASE_DEMOS[current + 1]?.reelStart ?? duration;
+    barsRef.current.style.setProperty("--progress", (currentTime - start) / (end - start));
+  }
+
+  const playLabel = playing ? (isZh ? "暂停演示" : "Pause reel")
+    : ended ? (isZh ? "重播演示" : "Replay reel") : (isZh ? "播放演示" : "Play reel");
 
   return (
     <div className="showcase-feature">
       <div className="showcase-backdrop" aria-hidden="true">
-        {showVideo ? (
-          <video
-            ref={videoRef}
-            src={mediaBase + "showcase-reel.mp4"}
-            poster={poster}
-            width="960"
-            height="540"
-            autoPlay={!reducedMotion}
-            preload={reducedMotion ? "none" : "metadata"}
-            muted
-            playsInline
-            disablePictureInPicture
-            onTimeUpdate={(event) => {
-              const time = event.currentTarget.currentTime;
-              setChapter(SHOWCASE_DEMOS.findLastIndex((demo) => demo.reelStart <= time));
-            }}
-            onPlaying={() => setPlaying(true)}
+        {failed ? <img src={poster} alt="" width="1280" height="720" /> : (
+          <video ref={videoRef} src={mediaBase + "showcase-reel.mp4"} poster={poster}
+            width="960" height="540" preload="none" muted playsInline disablePictureInPicture
+            onTimeUpdate={updateProgress} onPlaying={() => { setPlaying(true); setEnded(false); }}
             onPause={() => setPlaying(false)}
-            onEnded={() => setPlaying(false)}
-            onError={() => setFailed(true)}
-          />
-        ) : <img src={poster} alt="" width="960" height="540" />}
+            onEnded={() => { wantsPlayback.current = false; setPlaying(false); setEnded(true); }}
+            onError={() => setFailed(true)} />
+        )}
       </div>
       {children}
       <div className="container showcase-caption">
-        {showVideo && (
-          <div className="reel-controls" role="group" aria-label={isZh ? "演示片段" : "Demo chapters"}>
-            <button
-              type="button"
-              className="reel-toggle"
-              aria-label={playing ? (isZh ? "暂停背景" : "Pause background") : (isZh ? "播放背景" : "Play background")}
-              onClick={togglePlayback}
-            >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                <path d={playing ? "M3 2h3v12H3zM10 2h3v12h-3z" : "M3 1l11 7-11 7z"} />
-              </svg>
+        {!failed && (
+          <div ref={barsRef} className="reel-controls" role="group" aria-label={isZh ? "演示片段" : "Demo chapters"}>
+            <button type="button" className="reel-toggle icon-button" aria-label={playLabel}
+              title={playLabel} onClick={togglePlayback}>
+              <Icon name={playing ? "pause" : ended ? "replay" : "play"} size={20} />
             </button>
             {SHOWCASE_DEMOS.map((demo, index) => (
-              <button
-                key={demo.id}
-                className="reel-chapter"
-                type="button"
-                aria-current={index === chapter ? "true" : undefined}
-                onClick={() => selectChapter(index)}
-              >
-                <span className="reel-number">{String(index + 1).padStart(2, "0")}</span>
-                {" "}<span className="reel-title">{demo[lang].title}</span>
+              <button key={demo.id} className="reel-chapter" type="button"
+                aria-label={String(index + 1).padStart(2, "0") + " " + demo[lang].title}
+                aria-current={index === chapter ? "true" : undefined} data-complete={index < chapter}
+                onClick={() => play(index)}>
+                <span className="reel-number">{String(index + 1).padStart(2, "0")}</span>{" "}
+                <span className="reel-title">{demo[lang].title}</span>
               </button>
             ))}
           </div>
         )}
-        <Link className="reel-link" to={isZh ? "/showcase" : "/en/showcase"}>
-          {isZh ? "全部演示" : "All demos"}
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" /></svg>
+        <Link className="reel-link text-link" to={(isZh ? "" : "/en") + "/showcase"}>
+          {isZh ? "全部演示" : "All demos"} <Icon name="arrow" />
         </Link>
       </div>
     </div>

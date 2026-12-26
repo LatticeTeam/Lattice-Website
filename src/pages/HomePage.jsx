@@ -5,13 +5,15 @@ import { CodeTabs } from "../components/CodeTabs.jsx";
 import { ModStarter } from "../components/ModStarter.jsx";
 import { ShowcaseBackground } from "../components/ShowcaseBackground.jsx";
 import { ModuleExplorer } from "../components/ModuleExplorer.jsx";
-import { HERO_CODE_TABS, PILLARS } from "../data/site-content.mjs";
+import { HERO_CODE_TABS, PILLARS, SITE_META } from "../data/site-content.mjs";
 import navData from "../generated/nav-data.json";
-import { useViewNavigate } from "../hooks/useViewNavigate.js";
+import { Link } from "react-router-dom";
+import { useSectionReveal } from "../hooks/useSectionReveal.js";
+import { Icon } from "../components/Icon.jsx";
 
 export function HomePage({ lang }) {
   const isZh = lang === "zh";
-  const viewNavigate = useViewNavigate();
+  useSectionReveal();
 
   useEffect(() => {
     document.title = isZh
@@ -52,15 +54,9 @@ export function HomePage({ lang }) {
         { title: "Project notes", count: `${docStats.meta} pages`, desc: "Check compatible versions, licenses, known limits, test results, and how KuaYue uses the library.", slug: "meta/README" }
       ];
 
-  const onNavClick = (event, to) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-    event.preventDefault();
-    viewNavigate(to);
-  };
-
   return (
     <>
-      <section className="hero" aria-labelledby="hero-heading">
+      <section className="hero" data-ink aria-labelledby="hero-heading">
         <ShowcaseBackground lang={lang}>
           <div className="container hero-content">
             <h1 id="hero-heading">
@@ -70,24 +66,20 @@ export function HomePage({ lang }) {
               </picture>
             </h1>
             <p className="hero-lead">
-              {isZh ? "面向 Minecraft 1.21.1 的 NeoForge 模组开发库。" : "A modding library for Minecraft 1.21.1 on NeoForge."}
-              <span>{isZh ? "从方块注册到骨骼动画、实时光照与物理模拟。" : "Register blocks, animate models and build scenes with real-time lighting and physics."}</span>
+              {isZh ? `面向 Minecraft ${SITE_META.mcVersion} 的 NeoForge 模组开发库。`
+                : `A modding library for Minecraft ${SITE_META.mcVersion} on NeoForge.`}
+              <span>{isZh ? "从方块注册到骨骼动画、实时光照与物理模拟。" : "Register blocks, animate models and bring scenes to life with real-time lighting and physics."}</span>
             </p>
             <div className="hero-cta-group">
-              <a
-                className="btn btn-primary"
-                href={`${docsBase}/getting-started/minimal-example`}
-                onClick={(e) => onNavClick(e, `${docsBase}/getting-started/minimal-example`)}
-              >
-                {isZh ? "快速开始" : "Get started"}
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7" /></svg>
-              </a>
-              <a className="btn btn-secondary" href={`${docsBase}/README`} onClick={(e) => onNavClick(e, `${docsBase}/README`)}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14" /></svg>
-                {isZh ? "阅读文档" : "Read the docs"}
-              </a>
-              <a className="btn gradle-link" href={downloadsPath} onClick={(e) => onNavClick(e, downloadsPath)}>{isZh ? "下载" : "Download"}
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 3v17m-7-7 7 7 7-7" /></svg></a>
+              <Link className="btn btn-primary" to={docsBase + "/getting-started/minimal-example"}>
+                {isZh ? "快速开始" : "Get started"} <Icon name="arrow" />
+              </Link>
+              <Link className="btn btn-secondary" to={docsBase + "/README"}>
+                <Icon name="book" /> {isZh ? "阅读文档" : "Read docs"}
+              </Link>
+              <Link className="btn btn-download" to={downloadsPath}>
+                <Icon name="download" /> {isZh ? "下载" : "Download"}
+              </Link>
             </div>
           </div>
         </ShowcaseBackground>
@@ -97,8 +89,12 @@ export function HomePage({ lang }) {
 
       <section className="home-section home-code" aria-labelledby="code-heading">
         <div className="container">
-          <header className="section-head">
+          <header className="section-head" data-reveal>
             <h2 id="code-heading">{isZh ? "代码示例" : "Code examples"}</h2>
+            <p className="section-sub">{isZh
+              ? "注册信号灯、移动场景光源，或用 JavaScript 编写全屏着色器。"
+              : "Register a signal lamp, move a light in a scene, or write a fullscreen shader in JavaScript."}</p>
+            <Link className="text-link" to="#starter">{isZh ? "生成项目配置" : "Configure your mod"} <Icon name="arrow" /></Link>
           </header>
           <CodeTabs
             queryKey="example"
@@ -111,35 +107,29 @@ export function HomePage({ lang }) {
 
       <section className="home-section capabilities" aria-labelledby="pillars-heading">
         <div className="container">
-          <header className="section-head">
+          <header className="section-head" data-reveal>
             <h2 id="pillars-heading">{isZh ? "能用它做什么" : "What you can build"}</h2>
           </header>
 
           <div className="pillars-grid">
-            {pillars.map((p) => {
-              const href = `${docsBase}/${p.docSlug}`;
-              return (
-                <article key={p.id} className="pillar-card">
-                  <h3>{p.title}</h3>
-                  <p className="muted">{p.body}</p>
-                  <a
-                    className="pillar-link"
-                    href={href}
-                    aria-label={isZh ? `${p.linkText}：${p.title}` : `${p.linkText}: ${p.title}`}
-                    onClick={(e) => onNavClick(e, href)}
-                  >
-                    {p.linkText} <span aria-hidden="true">→</span>
-                  </a>
-                </article>
-              );
-            })}
+            {pillars.map(p => (
+              <article key={p.id} className="pillar-card" data-reveal>
+                <Icon name={p.icon} size={26} />
+                <h3>
+                  <Link to={docsBase + "/" + p.docSlug}>
+                    {p.title} <Icon name="arrow" />
+                  </Link>
+                </h3>
+                <p>{p.body}</p>
+              </article>
+            ))}
           </div>
         </div>
       </section>
 
       <section className="home-section" aria-labelledby="arch-heading">
         <div className="container">
-          <header className="section-head">
+          <header className="section-head" data-reveal>
             <h2 id="arch-heading">{isZh ? "一帧是如何渲染的" : "How a frame is drawn"}</h2>
           </header>
 
@@ -149,7 +139,7 @@ export function HomePage({ lang }) {
 
       <section id="starter" className="home-section" tabIndex={-1} aria-labelledby="starter-heading">
         <div className="container">
-          <header className="section-head">
+          <header className="section-head" data-reveal>
             <h2 id="starter-heading">{isZh ? "快速接入" : "Get started"}</h2>
             <p className="section-sub">
               {isZh
@@ -162,9 +152,9 @@ export function HomePage({ lang }) {
         </div>
       </section>
 
-      <section className="home-section module-section" aria-labelledby="ecosystem-heading">
+      <section className="home-section module-section" id="modules" aria-labelledby="ecosystem-heading">
         <div className="container">
-          <header className="section-head">
+          <header className="section-head" data-reveal>
             <h2 id="ecosystem-heading">{isZh ? "模块" : "Modules"}</h2>
             <p className="section-sub">
               {isZh
@@ -179,30 +169,23 @@ export function HomePage({ lang }) {
 
       <section className="home-section case-study" aria-labelledby="evidence-heading">
         <div className="container">
-          <header className="section-head">
-            <h2 id="evidence-heading">{isZh ? "使用案例" : "In the wild"}</h2>
-          </header>
-
-          <article className="consumer-card">
-            <h3>KuaYue（跨越）</h3>
-            <ul className="arch-inspector-list">
-              <li>{isZh ? "注册方块和网络消息，分别加载客户端和服务端组件。" : "Registers blocks and network messages and loads client and server components separately."}</li>
-              <li>{isZh ? "从资源包读取轨道配置，支持热重载。" : "Loads track definitions from resource packs with hot reload support."}</li>
-              <li>{isZh ? "通过 Create 铁路接口添加轨道和转向架。" : "Adds tracks and bogeys through Create’s railway APIs."}</li>
-              <li>{isZh ? "用模型和方块尺寸数据绘制蓝图预览。" : "Uses model and block dimensions to draw blueprint previews."}</li>
-            </ul>
-            <p style={{ marginBlockStart: "1.15rem" }}>
-              <a className="pillar-link" href={`${docsBase}/meta/users`} onClick={(e) => onNavClick(e, `${docsBase}/meta/users`)}>
-                {isZh ? "看跨越怎么接入" : "See how KuaYue uses it"} <span aria-hidden="true">→</span>
-              </a>
-            </p>
-          </article>
+          <img data-reveal src="/docs-data/assets/guides/images/world-lights/train-on.jpg" alt={isZh ? "开启场景光源的列车车厢" : "A train carriage with world-space lights"}
+            width="1120" height="630" loading="lazy" />
+          <div className="consumer-card" data-reveal>
+            <h2 id="evidence-heading">{isZh ? "跨越 KuaYue" : "KuaYue"}</h2>
+            <p>{isZh
+              ? "跨越用 Lattice 注册方块和网络消息，通过 Create 接入轨道与转向架。开发者可以热重载资源包里的轨道配置，也可以根据模型和方块尺寸预览蓝图。"
+              : "KuaYue registers blocks and network messages with Lattice, then adds tracks and bogeys through Create. Developers can reload track definitions from resource packs and preview blueprints using model and block dimensions."}</p>
+            <Link className="text-link" to={docsBase + "/meta/users"}>
+              {isZh ? "看跨越怎么接入" : "See how KuaYue uses Lattice"} <Icon name="arrow" />
+            </Link>
+          </div>
         </div>
       </section>
 
-      <section className="home-section" aria-labelledby="docs-portal-heading">
+      <section className="home-section docs-portal" aria-labelledby="docs-portal-heading">
         <div className="container">
-          <header className="section-head">
+          <header className="section-head" data-reveal>
             <h2 id="docs-portal-heading">{isZh ? "文档" : "Docs"}</h2>
             <p className="section-sub">
               {isZh
@@ -212,18 +195,14 @@ export function HomePage({ lang }) {
           </header>
 
           <div className="docs-entry-grid">
-            {docsEntries.map((d) => {
-              const href = `${docsBase}/${d.slug}`;
-              return (
-                <a key={d.slug} className="docs-entry-card" href={href} onClick={(e) => onNavClick(e, href)}>
-                  <h3>{d.title}</h3>
-                  {d.count && <span className="docs-entry-count">{d.count}</span>}
-                  <p className="muted" style={{ fontSize: "0.9rem" }}>
-                    {d.desc}
-                  </p>
-                </a>
-              );
-            })}
+            {docsEntries.map(entry => (
+              <Link key={entry.slug} data-reveal className="docs-entry-card" to={docsBase + "/" + entry.slug}>
+                <h3>{entry.title}</h3>
+                <span className="docs-entry-count">{entry.count || "API"}</span>
+                <p>{entry.desc}</p>
+                <Icon name="arrow" />
+              </Link>
+            ))}
           </div>
         </div>
       </section>

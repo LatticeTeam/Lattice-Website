@@ -1,5 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { FilterSearch } from "../components/FilterSearch.jsx";
+import { Icon } from "../components/Icon.jsx";
+import { PageOutline } from "../components/PageOutline.jsx";
+import { useMediaQuery } from "../hooks/useMediaQuery.js";
+import { screenQuery } from "../styles/breakpoints.mjs";
+
+const TypeIndex = createContext(null);
 
 const PAGE_SIZE = 40;
 const kinds = {
@@ -34,7 +41,10 @@ function useSnapshot(file) {
         if (!response.ok) throw new Error(response.statusText);
         return response.json();
       })
-      .then(data => setSnapshot({ file, data }))
+      .then(data => {
+        if (!Array.isArray(data)) throw new Error("Invalid Javadoc data");
+        if (!controller.signal.aborted) setSnapshot({ file, data });
+      })
       .catch(() => {
         if (!controller.signal.aborted) {
           setSnapshot({ file, error: true, retry: () => setAttempt(n => n + 1) });
@@ -49,23 +59,41 @@ function className(type) {
   return type.pkg + "." + type.name;
 }
 
-function Signature({ text, types }) {
+// Prefer package and parameter boundaries when a Java name needs two lines.
+function wrapJava(text) {
+  return text.split(/(?<=[.(,<])/).flatMap((part, index) => index ? [<wbr key={index} />, part] : [part]);
+}
+
+function Signature({ text }) {
+  const types = useContext(TypeIndex);
   return (
     <code translate="no">
       {text.split(/(\b[a-z_$][\w$]*(?:\.[\w$]+)+)/g).map((part, index) => {
         const type = types.get(part);
         if (type) {
-          return <Link key={index} to={"?type=" + encodeURIComponent(part)} title={part}>{type.name}</Link>;
+          return <Link key={index} to={"?type=" + encodeURIComponent(part)} title={part}>{wrapJava(type.name)}</Link>;
         }
-        return part.replace(/^java\.lang\.(?=[A-Z])/, "");
+        return wrapJava(part.replace(/^java\.lang\.(?=[A-Z])/, ""));
       })}
     </code>
   );
 }
 
 function DocBody({ html }) {
+  const types = useContext(TypeIndex);
+  const body = useRef(null);
+  const content = useMemo(() => ({ __html: html }), [html]);
+  useLayoutEffect(() => {
+    if (!body.current) return;
+    // The doclet also emits links to external names that have no local page.
+    for (const link of body.current.querySelectorAll('a[href^="?type="]')) {
+      const type = types.get(new URL(link.href).searchParams.get("type"));
+      if (!type) link.replaceWith(...link.childNodes);
+    }
+    for (const block of body.current.querySelectorAll("pre, .api-table-wrap")) block.tabIndex = 0;
+  }, [content, types]);
   if (!html) return null;
-  return <div className="api-doc" dangerouslySetInnerHTML={{ __html: html }} />;
+  return <div ref={body} className="api-doc docs-prose" dangerouslySetInnerHTML={content} />;
 }
 
 function ParamList({ items }) {
@@ -82,6 +110,7 @@ function ParamList({ items }) {
 }
 
 function Tags({ tags, zh, headingLevel = 2 }) {
+  const types = useContext(TypeIndex);
   if (!tags || !Object.keys(tags).length) return null;
   const Heading = `h${headingLevel}`;
   const sections = [];
@@ -126,7 +155,7 @@ function Tags({ tags, zh, headingLevel = 2 }) {
           {tags.throws.map((item, index) => (
             <div className="api-tag-row" key={item.name + "-" + index}>
               <dt translate="no">
-                {item.target
+                {types.has(item.target)
                   ? <Link to={"?type=" + encodeURIComponent(item.target)}>{item.name}</Link>
                   : item.name}
               </dt>
@@ -143,7 +172,7 @@ function Tags({ tags, zh, headingLevel = 2 }) {
         <Heading>{zh ? "另见" : "See Also"}</Heading>
         <div className="api-see-list">
           {tags.see.map((item, index) => (
-            <p key={index} dangerouslySetInnerHTML={{ __html: item }} />
+            <DocBody key={index} html={item} />
           ))}
         </div>
       </section>
@@ -171,78 +200,95 @@ function Tags({ tags, zh, headingLevel = 2 }) {
   return sections.length ? <div className="api-tags">{sections}</div> : null;
 }
 
-function TypeDetail({ type, types, zh, packageOverview }) {
-  const snapshot = useSnapshot(type.module + "/" + type.pkg);
-  const entry = snapshot?.data?.find(item => item.name === type.name);
-  const { hash } = useLocation();
-  const packageDoc = packageOverview.find(item => item.module === type.module && item.pkg === type.pkg);
-
-  useEffect(() => {
-    if (!entry) return;
-    const target = hash && document.getElementById(decodeURIComponent(hash.slice(1)));
-    if (target) {
-      target.focus({ preventScroll: true });
-      target.scrollIntoView();
-    } else {
-      window.scrollTo(0, 0);
-    }
-  }, [entry, hash]);
-
-  if (!snapshot) return <p className="api-message" role="status">{zh ? "加载类型…" : "Loading type…"}</p>;
-  if (!entry) return <LoadError zh={zh} retry={snapshot.retry} />;
-
+function memberSections(entry, zh) {
+  if (!entry) return [];
   const occurrences = new Map();
-  const sections = groups.map(([kind, labelZh, labelEn]) => ({
+  return groups.map(([kind, labelZh, labelEn]) => ({
     kind,
     label: zh ? labelZh : labelEn,
     members: entry.members.filter(member => member.kind === kind).map(member => {
       const count = (occurrences.get(member.name) || 0) + 1;
       occurrences.set(member.name, count);
-      const id = "member-" + member.name + (count > 1 ? "-" + count : "");
-      return { ...member, id };
+      const suffix = count > 1 ? "-" + count : "";
+      return { ...member, id: "member-" + member.name + suffix, count };
     })
   })).filter(section => section.members.length);
+}
 
+function TypeDetail({ type, zh, packageOverview }) {
+  const snapshot = useSnapshot(type.module + "/" + type.pkg);
+  const entry = snapshot?.data?.find(item => item.name === type.name);
+  const { hash, search, state } = useLocation();
+  const article = useRef(null);
+  const wide = useMediaQuery(screenQuery("lg"));
+  const packageDoc = packageOverview.find(item => item.module === type.module && item.pkg === type.pkg);
+  const sections = useMemo(() => memberSections(entry, zh), [entry, zh]);
+  const toc = useMemo(() => sections.flatMap(({ kind, label, members }) => [
+    { id: kind, text: label + " (" + members.length + ")", depth: 2 },
+    ...members.map(({ id, name, count }) => ({ id, text: count > 1 ? name + " · " + count : name, depth: 3 }))
+  ]), [sections]);
+  if (!snapshot) return <p className="api-loading" data-route-loading role="status">{zh ? "加载类型…" : "Loading type…"}</p>;
+  if (!entry) return <LoadError zh={zh} retry={snapshot.retry} />;
+
+  const label = zh ? "成员目录" : "Members";
   return (
     <>
-      <nav className="api-path" aria-label={zh ? "当前位置" : "Breadcrumb"}>
-        <Link to="?">Javadoc</Link>
-        <Link to={"?module=" + encodeURIComponent(type.module)}>{type.module}</Link>
-        <Link to={"?module=" + encodeURIComponent(type.module) + "&pkg=" + encodeURIComponent(type.pkg)}>{type.pkg}</Link>
-      </nav>
-      <h1 translate="no">{type.name}</h1>
-      <div className="api-declaration"><Signature text={entry.signature} types={types} /></div>
-      <DocBody html={entry.doc} />
-      <Tags tags={entry.tags} zh={zh} />
-      {packageDoc && (
-        <aside className="api-package-note" aria-label={zh ? "所属包说明" : "Package note"}>
-          <DocBody html={packageDoc.doc} />
-        </aside>
+      {!wide && toc.length > 0 && (
+        <div className="docs-toolbar api-toolbar">
+          <Link to={state?.indexSearch || "?"} className="text-link">
+            <Icon name="back" size={16} />{zh ? "类型索引" : "Type index"}
+          </Link>
+          <button type="button" className="outline-trigger" popoverTarget="docs-toc-pane" aria-controls="docs-toc-pane">
+            {label}<Icon name="down" size={16} />
+          </button>
+        </div>
       )}
-      {sections.length > 0 && (
-        <nav className="api-sections" aria-label={zh ? "成员分类" : "Member groups"}>
-          {sections.map(section => (
-            <a key={section.kind} href={"#" + section.kind}>
-              {section.label} ({section.members.length})
-            </a>
+      <div className="api-detail" key={className(type)}>
+        <div ref={article} className="api-content">
+          <nav className="docs-breadcrumbs api-path" aria-label={zh ? "当前位置" : "Breadcrumb"}>
+            {(wide || !toc.length) && (
+              <span><Link to={state?.indexSearch || "?"}>Javadoc</Link><span aria-hidden="true">/</span></span>
+            )}
+            <span>
+              <Link to={"?module=" + encodeURIComponent(type.module)}>{type.module}</Link><span aria-hidden="true">/</span>
+            </span>
+            <span>
+              <Link to={"?module=" + encodeURIComponent(type.module) + "&pkg=" + encodeURIComponent(type.pkg)}>{wrapJava(type.pkg)}</Link>
+            </span>
+          </nav>
+          <h1 translate="no">{type.name}</h1>
+          <div className="api-declaration" data-ink><Signature text={entry.signature} /></div>
+          <DocBody html={entry.doc} />
+          <Tags tags={entry.tags} zh={zh} />
+          {packageDoc && (
+            <details className="api-package-note">
+              <summary>{zh ? "所属包说明" : "Package description"}</summary>
+              <DocBody html={packageDoc.doc} />
+            </details>
+          )}
+          {sections.map(({ kind, label, members }) => (
+            <section key={kind} className="api-group">
+              <h2 id={kind} tabIndex={-1}>{label}</h2>
+              {members.map(member => {
+                const anchor = "#" + encodeURIComponent(member.id);
+                return (
+                  <article className="api-member" key={member.id} data-current={hash === anchor}>
+                    <h3 id={member.id} tabIndex={-1}>
+                      <Link translate="no" to={{ search, hash: anchor }} state={state}>{member.name}</Link>
+                    </h3>
+                    <div className="api-signature"><Signature text={member.signature} /></div>
+                    <DocBody html={member.doc} />
+                    <Tags tags={member.tags} zh={zh} headingLevel={4} />
+                  </article>
+                );
+              })}
+            </section>
           ))}
-        </nav>
-      )}
-      {sections.map(({ kind, label, members }) => (
-        <section key={kind}>
-          <h2 id={kind} tabIndex={-1}>{label}</h2>
-          {members.map(member => (
-            <article className="api-member" key={member.id} data-current={hash === "#" + encodeURIComponent(member.id)}>
-              <h3 id={member.id} tabIndex={-1}>
-                <a translate="no" href={"#" + encodeURIComponent(member.id)}>{member.name}</a>
-              </h3>
-              <div className="api-signature"><Signature text={member.signature} types={types} /></div>
-              <DocBody html={member.doc} />
-              <Tags tags={member.tags} zh={zh} headingLevel={4} />
-            </article>
-          ))}
-        </section>
-      ))}
+        </div>
+        {toc.length > 0 && <PageOutline toc={toc} article={article} wide={wide} label={label} isZh={zh} />}
+      </div>
+      <Link to={{ search, hash: "#main-content" }} state={state} className="back-to-top icon-button"
+        aria-label={zh ? "返回页面顶部" : "Back to top"}><Icon name="up" /></Link>
     </>
   );
 }
@@ -257,123 +303,144 @@ function LoadError({ zh, retry }) {
   );
 }
 
+function Pager({ page, pages, zh, onChange }) {
+  if (pages <= 1) return null;
+  return (
+    <nav className="api-pages" aria-label={zh ? "分页" : "Pagination"}>
+      <button type="button" className="icon-button" disabled={page === 1} onClick={() => onChange("page", page - 1)}
+        aria-label={zh ? "上一页" : "Previous page"}><Icon name="back" /></button>
+      <span>{page} / {pages}</span>
+      <button type="button" className="icon-button" disabled={page === pages} onClick={() => onChange("page", page + 1)}
+        aria-label={zh ? "下一页" : "Next page"}><Icon name="arrow" /></button>
+    </nav>
+  );
+}
+
+function selectTypes(entries, pkg, query) {
+  const [name, member = ""] = query.toLowerCase().split("#").map(part => part.trim());
+  const terms = name.split(/\s+/).filter(Boolean);
+  const exact = [];
+  const matches = [];
+  for (const entry of entries) {
+    if (pkg && entry.type.pkg !== pkg) continue;
+    if (member && !entry.members.some(name => name.includes(member))) continue;
+    if (!terms.every(term => entry.text.includes(term))) continue;
+    if (name === entry.name || name === entry.qualifiedName) exact.push(entry.type);
+    else matches.push(entry.type);
+  }
+  return { results: exact.concat(matches), member, terms: member ? [member] : terms };
+}
+
 function TypeList({ entries, zh, lang, packageOverview }) {
   const [params, setParams] = useSearchParams();
+  const { search } = useLocation();
   const resultsRef = useRef(null);
   const module = params.get("module") || "";
   const pkg = params.get("pkg") || "";
   const query = params.get("q") || "";
-  const modules = [...new Set(entries.map(type => type.module))].sort();
-  const scoped = entries.filter(type => !module || type.module === module);
-  const packages = [...new Set(scoped.map(type => type.pkg))].sort();
-  const [typeQuery, memberQuery] = query.toLowerCase().split("#").map(part => part.trim());
-  const terms = typeQuery.split(/\s+/).filter(Boolean);
-  const results = scoped.filter(type => {
-    if (pkg && type.pkg !== pkg) return false;
-    if (memberQuery && !type.names.some(name => name.toLowerCase().includes(memberQuery))) return false;
-    if (!terms.length) return true;
-    const text = (className(type) + " " + type.names.join(" ")).toLowerCase();
-    return terms.every(term => text.includes(term));
-  });
+  const modules = useMemo(() => [...new Set(entries.map(type => type.module))].sort(), [entries]);
+  const index = useMemo(() => entries.map(type => {
+    const members = type.names.map(name => name.toLowerCase());
+    const qualifiedName = className(type).toLowerCase();
+    return { type, name: type.name.toLowerCase(), members, qualifiedName, text: qualifiedName + " " + members.join(" ") };
+  }), [entries]);
+  const scoped = useMemo(() => module ? index.filter(entry => entry.type.module === module) : index, [index, module]);
+  const packages = useMemo(() => [...new Set(scoped.map(entry => entry.type.pkg))].sort(), [scoped]);
+  const { results, member, terms } = useMemo(() => selectTypes(scoped, pkg, query), [scoped, pkg, query]);
   const pages = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
   const page = Math.max(1, Math.min(pages, Number.parseInt(params.get("page"), 10) || 1));
-  const memberTerms = memberQuery ? [memberQuery] : terms;
   const offset = (page - 1) * PAGE_SIZE;
   const selectedPackage = pkg
     ? packageOverview.find(item => item.pkg === pkg && (!module || item.module === module))
     : null;
 
   function change(name, value) {
-    const next = new URLSearchParams(params);
+    const next = new URLSearchParams(window.location.search);
     next.delete("page");
     if (name === "module") next.delete("pkg");
-    if (value) next.set(name, value);
+    if (value && !(name === "page" && value === 1)) next.set(name, value);
     else next.delete(name);
-    setParams(next, { replace: name === "q" });
+    setParams(next);
     if (name === "page") {
-      window.scrollTo(0, 0);
-      requestAnimationFrame(() => resultsRef.current?.focus({ preventScroll: true }));
+      const box = resultsRef.current;
+      box.focus({ preventScroll: true });
+      if (box.getBoundingClientRect().top < 0) box.scrollIntoView();
     }
   }
 
+  const pager = <Pager page={page} pages={pages} zh={zh} onChange={change} />;
+  const count = results.length.toLocaleString(lang);
   return (
     <>
-      <h1>Lattice Javadoc</h1>
-      <p className="api-page-lead">
-        {zh
-          ? "按模块、包和名称查阅 Java 类型、构造器、字段与方法。说明直接取自 Java 源码注释。"
-          : "Browse Java types, constructors, fields and methods by module, package and name. Every description comes from the Java source comments."}
-      </p>
-      <div className="api-filters">
-        <label>{zh ? "查询类型或成员" : "Find a type or member"}
-          <input name="q" type="search" autoComplete="off" spellCheck={false} value={query}
-            placeholder="WorldLights#spawn…" onChange={e => change("q", e.target.value)} />
+      <header className="page-heading">
+        <h1>Lattice Javadoc</h1>
+        <p>{zh ? "按模块或包查阅 Java 类型、构造器、字段和方法。说明来自源码注释。"
+          : "Find Java types, constructors, fields and methods by module or package. Descriptions come from source comments."}</p>
+      </header>
+      <div className="api-filters" role="search" aria-label="Javadoc">
+        <label>{zh ? "类型或成员" : "Type or member"}
+          <FilterSearch placeholder="WorldLights#spawn" />
         </label>
         <label>{zh ? "模块" : "Module"}
-          <select name="module" value={module} onChange={e => change("module", e.target.value)}>
+          <select className="select-control" name="module" value={module} onChange={event => change("module", event.target.value)}>
             <option value="">{zh ? "全部模块" : "All modules"}</option>
+            {module && !modules.includes(module) && <option>{module}</option>}
             {modules.map(item => <option key={item}>{item}</option>)}
           </select>
         </label>
         <label>{zh ? "包" : "Package"}
-          <select name="pkg" value={pkg} onChange={e => change("pkg", e.target.value)}>
+          <select className="select-control" name="pkg" value={pkg} title={pkg} onChange={event => change("pkg", event.target.value)}>
             <option value="">{zh ? "全部包" : "All packages"}</option>
+            {pkg && !packages.includes(pkg) && <option>{pkg}</option>}
             {packages.map(item => <option key={item}>{item}</option>)}
           </select>
         </label>
       </div>
-      <div className="api-summary">
-        <p role="status">
-          {zh
-            ? `共 ${results.length.toLocaleString(lang)} 个类型${pages > 1 ? `，第 ${page} / ${pages} 页` : ""}`
-            : `${results.length.toLocaleString(lang)} types${pages > 1 ? `, page ${page} of ${pages}` : ""}`}
-        </p>
-        <Link to="?">{zh ? "清除筛选" : "Clear filters"}</Link>
-      </div>
       {selectedPackage && (
-        <aside className="api-package-note" aria-label={zh ? "包说明" : "Package note"}>
+        <aside className="api-package-note" aria-label={zh ? "包说明" : "Package description"}>
           <DocBody html={selectedPackage.doc} />
         </aside>
       )}
-      {!results.length && (
-        <p className="api-message">
-          {zh ? "没有匹配的类型，请尝试其他名称或清除筛选。" : "No matching types. Try another name or clear filters."}
-        </p>
-      )}
       <div className="api-results" ref={resultsRef} tabIndex={-1}>
+        <div className="api-summary">
+          <p role="status">
+            {zh ? `共 ${count} 个类型` : count + (results.length === 1 ? " type" : " types")}
+            {pages > 1 && <span className="visually-hidden">{zh ? `，第 ${page} / ${pages} 页` : `, page ${page} of ${pages}`}</span>}
+          </p>
+          {(module || pkg || query) && <Link className="text-link" to="?">{zh ? "清除筛选" : "Clear filters"}</Link>}
+          {pager}
+        </div>
+        {!results.length && (
+          <p className="api-message">{zh ? "没有匹配的类型。请尝试其他名称或清除筛选。" : "No matching types. Try another name or clear filters."}</p>
+        )}
         {results.slice(offset, offset + PAGE_SIZE).map(type => {
-          const matched = memberTerms.length
-            ? type.names.filter(name => memberTerms.some(term => name.toLowerCase().includes(term)))
+          const matched = terms.length
+            ? type.names.filter(name => terms.some(term => name.toLowerCase().includes(term)))
             : [];
-          const member = matched.find(name => name.toLowerCase() === memberQuery);
-          const hash = member ? "#member-" + encodeURIComponent(member) : "";
-          const secondary = matched.length
-            ? matched.slice(0, 6).join(", ")
-            : (type.summary || "");
+          const target = matched.find(name => name.toLowerCase() === member);
+          const hash = target ? "#member-" + encodeURIComponent(target) : "";
+          const secondary = matched.length ? matched.slice(0, 6).join(", ") : type.summary;
           return (
-            <Link className="api-row" key={className(type)} to={"?type=" + encodeURIComponent(className(type)) + hash}>
-              <span>{kinds[type.kind] || type.kind.toLowerCase()}</span>
+            <Link className="api-row" key={className(type)} state={{ indexSearch: search }}
+              to={"?type=" + encodeURIComponent(className(type)) + hash}>
               <strong translate="no">{type.name}</strong>
-              <span translate="no">{type.module}</span>
-              <span translate="no">{type.pkg}</span>
+              <span className="api-kind" translate="no">{kinds[type.kind] || type.kind.toLowerCase()}</span>
+              <span className="api-module" translate="no">{type.module}</span>
+              <span className="api-pkg" translate="no">{wrapJava(type.pkg)}</span>
               {secondary && <small>{secondary}</small>}
+              <Icon name="arrow" />
             </Link>
           );
         })}
       </div>
-      {pages > 1 && (
-        <nav className="api-pages" aria-label={zh ? "分页" : "Pagination"}>
-          <button type="button" disabled={page === 1} onClick={() => change("page", page - 1)}>{zh ? "上一页" : "Previous"}</button>
-          <span>{page} / {pages}</span>
-          <button type="button" disabled={page === pages} onClick={() => change("page", page + 1)}>{zh ? "下一页" : "Next"}</button>
-        </nav>
-      )}
+      {pager}
     </>
   );
 }
 
 export function JavadocPage({ lang }) {
   const zh = lang === "zh";
+  const navigate = useNavigate();
   const snapshot = useSnapshot("index");
   const packageSnapshot = useSnapshot("packages");
   const [params] = useSearchParams();
@@ -386,20 +453,31 @@ export function JavadocPage({ lang }) {
     document.title = type ? type.name + " — Lattice Javadoc" : "Lattice Javadoc";
   }, [type]);
 
+  function followReference(event) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest('.api-doc a[href^="?type="]');
+    if (!link) return;
+    event.preventDefault();
+    navigate(link.search + link.hash);
+  }
+
   return (
-    <section className="container api-page">
-      {snapshot?.error ? <LoadError zh={zh} retry={snapshot.retry} /> :
-        !snapshot ? <p className="api-message" role="status">{zh ? "加载 Javadoc…" : "Loading Javadoc…"}</p> :
-        type ? <TypeDetail type={type} types={types} zh={zh} packageOverview={packageOverview} /> :
-        name ? (
-          <div className="api-message">
-            <h1>{zh ? "找不到类型" : "Type not found"}</h1>
-            <p>
-              <Link to="?">{zh ? "返回 Javadoc 索引" : "Return to the Javadoc index"}</Link>
-            </p>
-          </div>
-        ) :
-        <TypeList entries={snapshot.data} lang={lang} zh={zh} packageOverview={packageOverview} />}
-    </section>
+    <TypeIndex.Provider value={types}>
+      <section className={type ? "container api-page" : "container api-page api-index"} onClick={followReference}>
+        {snapshot?.error ? <LoadError zh={zh} retry={snapshot.retry} /> :
+          !snapshot ? <p className="api-loading" role="status" data-route-loading>{zh ? "加载 Javadoc…" : "Loading Javadoc…"}</p> :
+          type ? <TypeDetail type={type} zh={zh} packageOverview={packageOverview} /> :
+          name ? (
+            <div className="api-message">
+              <h1>{zh ? "找不到类型" : "Type not found"}</h1>
+              <p translate="no">{name}</p>
+              <Link className="text-link" to="?">
+                <Icon name="back" />{zh ? "返回 Javadoc 索引" : "Return to the Javadoc index"}
+              </Link>
+            </div>
+          ) :
+          <TypeList entries={snapshot.data} lang={lang} zh={zh} packageOverview={packageOverview} />}
+      </section>
+    </TypeIndex.Provider>
   );
 }

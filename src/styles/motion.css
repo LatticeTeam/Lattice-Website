@@ -1,0 +1,127 @@
+@layer utilities {
+  /* The marker stays inside the scrollable tab strip, even on narrow phones. */
+  [data-wide="true"] .site-menu::before, .code-tablist::before {
+    content: "";
+    position: absolute;
+    inset: auto auto 0 0;
+    width: 1px;
+    height: 2px;
+    background: var(--text-primary);
+    pointer-events: none;
+    transform-origin: left;
+    transform: translateX(var(--marker-left, 0px)) scaleX(var(--marker-width, 0));
+  }
+  .code-tablist::before { background: var(--code-text); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes content-enter {
+      from { opacity: 0; translate: 0 var(--space-2); }
+    }
+    @keyframes section-enter {
+      from { opacity: 0; translate: 0 var(--space-4); }
+    }
+    @keyframes fade-in {
+      from { opacity: 0; }
+    }
+    @keyframes check-in {
+      from { opacity: 0; scale: .7; }
+      65% { opacity: 1; scale: 1.1; }
+    }
+
+    /* A translating heading must not pull the viewport along with it. */
+    [data-reveal] { overflow-anchor: none; }
+    [data-revealed] {
+      animation: section-enter var(--duration-reveal) var(--ease-out) backwards;
+    }
+    @media (--from-sm) and (--below-lg) {
+      .pillar-card[data-revealed]:nth-child(even) { animation-delay: var(--stagger); }
+    }
+    @media (--from-md) and (--below-lg) {
+      .demo-slide[data-revealed]:nth-child(even) { animation-delay: var(--stagger); }
+    }
+    @media (--from-lg) {
+      :is(.demo-slide, .pillar-card)[data-revealed]:nth-child(3n+2) { animation-delay: var(--stagger); }
+      :is(.demo-slide, .pillar-card)[data-revealed]:nth-child(3n) { animation-delay: calc(2 * var(--stagger)); }
+      .consumer-card[data-revealed] { animation-delay: var(--stagger); }
+    }
+
+    .page-heading, .release-info, .not-found-page {
+      animation: content-enter var(--duration-enter) var(--ease-out) backwards;
+    }
+    .release-requirements, .dependency-setup, .modules-page .module-filters, .api-filters {
+      animation: content-enter var(--duration-enter) var(--ease-out) var(--stagger) backwards;
+    }
+    .module-groups > section, .arch-inspector > div, .showcase-details,
+    .search-empty, .release-note, .release-select {
+      animation: content-enter var(--duration-ui) var(--ease-out) backwards;
+    }
+
+    /* Keep text in place for instant hash navigation and history restoration. */
+    .docs-article > .docs-prose:not(.docs-loading), .api-content, .api-results, .film-player,
+    .code-panel:not([hidden]), .api-message, .theme-option[aria-pressed="true"] svg:last-child {
+      animation: fade-in var(--duration-ui) ease-out;
+    }
+    .copy-btn[data-copied] svg { animation: check-in var(--duration-ui) var(--ease-out); }
+
+    [data-wide="true"] .site-menu::before, .code-tablist::before {
+      transition: transform var(--duration-ui) var(--ease-out);
+    }
+    .site-header, body, .home-code, #starter, .case-study, .docs-toolbar {
+      transition: background-color var(--duration-ui) ease, color var(--duration-ui) ease;
+    }
+    .btn, .icon-button, .copy-btn, .filter-pill, .arch-node-btn, .film-option, .starter-feature-item {
+      transition: var(--hover-transition), transform var(--duration-ui) var(--ease-out);
+    }
+    :is(.btn, .icon-button, .copy-btn, .filter-pill, .arch-node-btn):enabled:active,
+    a.btn:active, .film-option:active, .starter-feature-item:active { transform: scale(.98); }
+
+    .btn svg, .text-link svg, .module-card > svg, .docs-entry-card > svg, .api-row > svg {
+      transition: transform var(--duration-ui) var(--ease-out);
+    }
+    @media (hover: hover) {
+      :is(.btn-primary, .text-link, .module-card, .docs-entry-card, .api-row):hover > svg:last-child {
+        transform: translateX(3px);
+      }
+      :is(.btn-download, .download-actions .btn):hover > svg { transform: translateY(2px); }
+    }
+
+    .code-tablist, .demo-track { scroll-behavior: smooth; }
+    dialog.docs-sidebar-host {
+      transition: overlay var(--duration-ui) allow-discrete, display var(--duration-ui) allow-discrete;
+    }
+    dialog.docs-sidebar-host::backdrop {
+      transition: background-color var(--duration-ui), overlay var(--duration-ui) allow-discrete,
+        display var(--duration-ui) allow-discrete;
+    }
+    dialog .docs-drawer-sheet:not([data-dragging]) { transition: translate var(--duration-ui) var(--ease-out); }
+    dialog:not([open]) .docs-drawer-sheet { translate: -100% 0; }
+    dialog.docs-sidebar-host:not([open])::backdrop { background-color: transparent; }
+    @starting-style {
+      dialog[open] .docs-drawer-sheet { translate: -100% 0; }
+      dialog.docs-sidebar-host[open]::backdrop { background-color: transparent; }
+    }
+
+    @supports (interpolate-size: allow-keywords) {
+      :is(.docs-nav-details, .api-package-note)::details-content {
+        interpolate-size: allow-keywords;
+        block-size: 0;
+        opacity: 0;
+        overflow: clip;
+        transition: block-size var(--duration-ui) var(--ease-out), opacity var(--duration-fast),
+          content-visibility var(--duration-ui) allow-discrete;
+      }
+      :is(.docs-nav-details, .api-package-note)[open]::details-content {
+        block-size: auto;
+        opacity: 1;
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after, *::backdrop {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

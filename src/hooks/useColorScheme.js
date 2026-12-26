@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 
 const STORAGE_KEY = "color-scheme";
 const SYSTEM_QUERY = "(prefers-color-scheme: dark)";
@@ -26,10 +26,9 @@ export function useColorScheme() {
     setModeState(nextMode);
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const theme = resolvedDark ? "dark" : "light";
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]').content = "#090b0e";
     document.querySelector('meta[name="color-scheme"]').content = theme;
   }, [resolvedDark]);
 

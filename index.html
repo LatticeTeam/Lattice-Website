@@ -4,13 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="preload" href="/src/assets/fonts/CascadiaCode.woff2" as="font" type="font/woff2" crossorigin>
-  <meta name="theme-color" content="#090b0e">
+  <meta name="theme-color" content="#101011">
   <meta name="color-scheme" content="light">
   <script>
     try {
       const mode = localStorage.getItem("color-scheme");
       const dark = mode === "dark" || (mode === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
-      document.querySelector('meta[name="theme-color"]').content = "#090b0e";
+      const ink = /^\/(?:en\/?)?(?:showcase|downloads)?\/?$/.test(location.pathname);
+      document.querySelector('meta[name="theme-color"]').content = dark || ink ? "#101011" : "#fafafa";
       document.documentElement.dataset.theme = dark ? "dark" : "light";
       document.querySelector('meta[name="color-scheme"]').content = dark ? "dark" : "light";
     } catch (e) {}

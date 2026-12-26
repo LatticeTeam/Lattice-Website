@@ -1,117 +1,111 @@
 @layer pages {
   .download-release {
-    --link-text: #eee;
-    background: #0a0a0a;
-    color: white;
+    background: var(--bg-canvas);
+    color: var(--text-primary);
     text-align: center;
   }
-
-  .release-info { padding-block: clamp(52px, 7vw, 108px); }
+  .release-info { padding-block: var(--section-gap) var(--space-16); }
+  .release-info > p {
+    margin-block-start: var(--space-4);
+    font-size: var(--text-body-lg);
+    color: var(--text-secondary);
+    text-wrap: balance;
+  }
+  .release-version, .release-select, .download-actions, .release-requirements {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
   .release-version {
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    color: #bbb;
-    font: 500 14px/1.5 var(--font-mono);
-    text-decoration: none;
+    min-block-size: var(--control-lg);
+    margin-block: var(--space-8) var(--space-5);
+    color: var(--text-muted);
   }
-
-  .release-version select, .release-version button {
-    color-scheme: dark;
-    font: inherit;
-    color: white;
-    background: #202020;
-    border: 1px solid #808080;
-    border-radius: 6px;
-    padding: 8px 12px;
-    max-width: 100%;
-    cursor: pointer;
-  }
-
-  .release-version .retry-btn {
-    min-height: 44px;
-    padding: 8px 18px;
+  .release-select {
+    position: relative;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-4);
+    max-inline-size: 100%;
+    min-block-size: var(--control-lg);
+    color: var(--text-primary);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-control);
     border-radius: var(--radius-control);
-    font-size: 13px;
-    font-weight: 600;
+    font: 400 var(--text-ui)/1.6 var(--font-mono);
+    transition: var(--hover-transition);
   }
-
-  .release-version .retry-btn:hover {
-    background: #2b2b2b;
+  .release-select span { overflow-wrap: anywhere; text-align: start; }
+  .release-select:hover { background: var(--bg-muted); border-color: var(--text-muted); }
+  .release-select select {
+    cursor: pointer;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    font-family: var(--font-mono);
+    font-size: var(--text-body);
+    opacity: 0;
   }
-
-  .release-info h1 {
-    margin-block: 18px 16px;
-    color: inherit;
-    font-size: clamp(34px, 5.2vw, 72px);
+  .release-select svg { flex: none; }
+  .release-select:has(:focus-visible), .download-release :focus-visible { outline: 2px solid white; outline-offset: 4px; }
+  .release-latest {
+    font-family: var(--font-sans);
+    font-size: var(--text-caption);
+    padding-inline: var(--space-2);
+    border-inline-start: 1px solid var(--border-strong);
+    flex: none;
   }
-
-  .release-info p { color: #ccc; font-size: var(--text-body-lg); }
-  .release-info code { background: #262626; color: white; }
-
-  .download-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    gap: 18px 28px;
-    margin-block-start: 32px;
-    font-size: 15px;
-  }
-
-  .download-actions .btn {
-    background: white;
-    color: #090b0e;
-    min-height: 50px;
-    padding-inline: 26px;
-    font-size: inherit;
-  }
-
-  .download-actions .btn:is(:hover, :focus-visible) { background: #ddd; }
-  .download-actions a { text-decoration: none; }
-  .download-release a:not(.btn):hover { text-decoration: underline; text-underline-offset: 5px; }
+  .release-info .release-note { font-size: var(--text-ui); margin-block: 0 var(--space-4); }
+  .download-actions { flex-wrap: wrap; gap: var(--space-2) var(--space-6); }
+  .download-actions .btn { min-block-size: var(--control-lg); padding-inline: var(--space-6); }
+  .download-actions .btn:disabled { opacity: .62; }
+  .download-actions .text-link { color: var(--text-secondary); }
   .release-requirements {
-    justify-content: center;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px clamp(24px, 6vw, 96px);
-    padding-block: 24px;
-    border-top: 1px solid #ffffff30;
+    gap: var(--space-4) var(--space-20);
+    padding-block: var(--space-6);
+    border-top: 1px solid var(--border-subtle);
   }
-
-  .release-requirements div { display: flex; gap: 10px; align-items: baseline; }
-  .release-requirements dt { color: #bbb; font-size: 14px; }
-  .release-requirements dd { font: 500 15px/1.6 var(--font-mono); }
-
+  .release-requirements div { display: flex; gap: var(--space-3); align-items: baseline; }
+  .release-requirements dt { color: var(--text-muted); font-size: var(--text-ui); }
+  .release-requirements dd { font: 400 var(--text-list)/1.5 var(--font-mono); }
   .dependency-setup {
     display: grid;
-    grid-template-columns: 1fr minmax(0, 1.8fr);
-    gap: clamp(28px, 6vw, 88px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: start;
+    gap: var(--space-16);
     padding-block: var(--section-gap);
   }
-
-  .dependency-setup p { margin-block: 20px; line-height: 1.8; color: var(--text-secondary); }
-  .dependency-setup p + a { color: var(--text-primary); text-underline-offset: 5px; }
-
-  @media (max-width: 850px) {
-    .dependency-setup { grid-template-columns: minmax(0, 1fr); }
-    .release-requirements div { flex-direction: column; gap: 3px; }
+  .dependency-setup p { margin-block: var(--space-5) var(--space-3); color: var(--text-secondary); }
+  .dependency-setup pre { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 28em; }
+  .dependency-placeholder {
+    display: grid;
+    place-items: center;
+    padding: var(--space-8);
+    color: var(--text-secondary);
+    border-radius: var(--radius-code);
+    background: var(--bg-subtle);
+    min-height: 12rem;
   }
+  .dependency-placeholder[aria-busy="true"] { min-height: 30rem; }
 
-  @media (max-width: 600px) {
-    .release-info p { font-size: 16px; text-wrap: balance; }
-    .release-requirements { gap: 16px; justify-content: space-around; }
+  @media (--below-lg) {
+    .dependency-setup { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+    .release-requirements { gap: var(--space-10); }
   }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .release-info, .release-requirements, .dependency-setup {
-      animation: content-enter 520ms var(--ease-out) backwards;
-    }
-    .release-requirements { animation-delay: 90ms; }
-    .dependency-setup { animation-delay: 160ms; }
-    .download-actions svg { transition: transform 260ms var(--ease-out); }
-    .download-actions .btn:hover svg { transform: translateY(3px); }
+  @media (--below-md) {
+    .release-requirements { justify-content: space-evenly; gap: var(--space-2); }
+    .release-requirements div { flex-direction: column; align-items: center; gap: var(--space-1); }
+  }
+  @media (--below-sm) {
+    .release-info { padding-block: var(--space-12) var(--space-8); }
+    .release-info h1 { font-size: clamp(1.875rem, 9vw, 2.5rem); }
+    .release-info > p { font-size: var(--text-list); }
+    .release-version { margin-block: var(--space-6) var(--space-4); }
+    .release-select { padding-inline: var(--space-3); font-size: var(--text-label); gap: var(--space-2); }
+    .release-latest { display: none; }
+    .download-actions { max-width: 25rem; margin-inline: auto; }
+    .download-actions .btn { width: 100%; }
+    .release-requirements { padding-block: var(--space-5); }
+    .release-requirements :is(dt, dd) { font-size: var(--text-label); }
   }
 }

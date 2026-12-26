@@ -2,6 +2,8 @@
 // markdown-it-task-lists, and highlight.js, with Mermaid blocks preserved for official mermaid runtime.
 
 import path from "node:path";
+import { docRedirects } from "../src/data/doc-redirects.mjs";
+import { SITE_META } from "../src/data/site-content.mjs";
 import MarkdownIt from "markdown-it";
 import markdownItAnchor from "markdown-it-anchor";
 import markdownItTaskLists from "markdown-it-task-lists";
@@ -67,7 +69,7 @@ function resolveDocLink(href, currentRelPath, lang) {
 
   if (pathPart.endsWith(".json") && !pathPart.startsWith("../")) {
     const file = path.posix.join("doc", path.posix.dirname(currentRelPath), pathPart);
-    return `https://github.com/KasugaLibGroup/KasugaLibNext/blob/master/${file}${hashPart ? "#" + hashPart : ""}`;
+    return `${SITE_META.repoUrl}/blob/master/${file}${hashPart ? "#" + hashPart : ""}`;
   }
 
   if (
@@ -80,7 +82,7 @@ function resolveDocLink(href, currentRelPath, lang) {
     pathPart.endsWith(".java")
   ) {
     const cleanRel = pathPart.replace(/^(\.\.\/)+/, "");
-    return `https://github.com/KasugaLibGroup/KasugaLibNext/blob/master/${cleanRel}${hashPart ? "#" + hashPart : ""}`;
+    return `${SITE_META.repoUrl}/blob/master/${cleanRel}${hashPart ? "#" + hashPart : ""}`;
   }
 
   const curParts = currentRelPath.split("/");
@@ -90,7 +92,7 @@ function resolveDocLink(href, currentRelPath, lang) {
     if (seg === "..") {
       if (curParts.length === 0) {
         const cleanRel = pathPart.replace(/^(\.\.\/)+/, "");
-        return `https://github.com/KasugaLibGroup/KasugaLibNext/blob/master/${cleanRel}`;
+        return `${SITE_META.repoUrl}/blob/master/${cleanRel}`;
       }
       curParts.pop();
     } else {
@@ -106,7 +108,7 @@ function resolveDocLink(href, currentRelPath, lang) {
 
   const routePrefix = lang === "en" ? "/en/docs/" : "/docs/";
   const hashSuffix = hashPart ? `#${hashPart}` : "";
-  return `${routePrefix}${resolved}${hashSuffix}`;
+  return `${routePrefix}${docRedirects.get(resolved) || resolved}${hashSuffix}`;
 }
 
 export function renderMarkdown(mdSource, { currentRelPath, lang = "zh", copyImage } = {}) {
@@ -210,6 +212,9 @@ export function renderMarkdown(mdSource, { currentRelPath, lang = "zh", copyImag
       `</figure>\n`
     );
   };
+
+  // Indented Markdown code needs the same scroll container and copy button.
+  md.renderer.rules.code_block = md.renderer.rules.fence;
 
   // Run full core pipeline (including markdown-it-anchor) so t.attrGet("id") matches rendered HTML 100%
   const env = {};

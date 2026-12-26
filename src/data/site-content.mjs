@@ -1,8 +1,9 @@
 // Verified bilingual content & metadata for Lattice React website
 
 export const SITE_META = {
-  repoUrl: "https://github.com/KasugaLibGroup/KasugaLibNext",
-  docsRepoUrl: "https://github.com/KasugaLibGroup/KasugaLib-Documentation",
+  origin: "https://lib.kycraft.cn",
+  repoUrl: "https://github.com/LatticeTeam/Lattice",
+  docsRepoUrl: "https://github.com/LatticeTeam/KasugaLib-Documentation",
   version: "1.0.0",
   mcVersion: "1.21.1",
   neoVersion: "21.1.268",
@@ -217,7 +218,7 @@ export const ARCH_NODES = {
         "动画更新成功提交后，结果才会写回游戏对象。"
       ],
       docSlug: "explanation/proxy/README",
-      linkLabel: "阅读 Proxy 系统原理 →"
+      linkLabel: "阅读 Proxy 系统原理"
     },
     scope: {
       title: "每个 Tick 怎么更新动画和物理",
@@ -228,7 +229,7 @@ export const ARCH_NODES = {
         "一个模型的所有部件读到的是同一次更新的结果。"
       ],
       docSlug: "explanation/animation/animation-scope",
-      linkLabel: "阅读 AnimationScope 原理 →"
+      linkLabel: "阅读 AnimationScope 原理"
     },
     render: {
       title: "画面怎么交给 GPU",
@@ -239,7 +240,7 @@ export const ARCH_NODES = {
         "光源和体积云共用后处理流程。运行时会检查 Iris 接口是否兼容。"
       ],
       docSlug: "explanation/threads",
-      linkLabel: "阅读线程模型与渲染环 →"
+      linkLabel: "阅读线程模型与渲染环"
     },
     resources: {
       title: "资源怎么更新，脚本怎么运行",
@@ -250,7 +251,7 @@ export const ARCH_NODES = {
         "ResourceCoordinator 在后台准备只读快照，准备好后整批替换旧资源。"
       ],
       docSlug: "explanation/data-driven/README",
-      linkLabel: "阅读统一资源平台与 Ticket →"
+      linkLabel: "阅读统一资源平台与 Ticket"
     }
   },
   en: {
@@ -263,7 +264,7 @@ export const ARCH_NODES = {
         "Results go back to the game object after the animation update commits."
       ],
       docSlug: "explanation/proxy/README",
-      linkLabel: "Read Proxy Architecture →"
+      linkLabel: "Read Proxy Architecture"
     },
     scope: {
       title: "What happens during a game tick",
@@ -274,7 +275,7 @@ export const ARCH_NODES = {
         "Every part of a model reads results from the same update."
       ],
       docSlug: "explanation/animation/animation-scope",
-      linkLabel: "Read AnimationScope Design →"
+      linkLabel: "Read AnimationScope Design"
     },
     render: {
       title: "How the GPU draws the scene",
@@ -285,7 +286,7 @@ export const ARCH_NODES = {
         "Lights and volumetric clouds share the post-processing pipeline. The library checks the Iris interfaces at runtime."
       ],
       docSlug: "explanation/threads",
-      linkLabel: "Read Threading & Upload Rings →"
+      linkLabel: "Read Threading & Upload Rings"
     },
     resources: {
       title: "How resources reload and scripts run",
@@ -296,7 +297,7 @@ export const ARCH_NODES = {
         "ResourceCoordinator prepares a read-only snapshot in the background and switches to it once it is ready."
       ],
       docSlug: "explanation/data-driven/README",
-      linkLabel: "Read Resource Platform & Tickets →"
+      linkLabel: "Read Resource Platform & Tickets"
     }
   }
 };

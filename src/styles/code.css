@@ -57,3 +57,91 @@
     font-style: italic;
   }
 }
+
+@layer components {
+  .code-tabs, .doc-code-figure {
+    min-inline-size: 0;
+    overflow: hidden;
+    border: 1px solid var(--code-border);
+    border-radius: var(--radius-code);
+    background: var(--code-bg);
+    color: var(--code-text);
+    color-scheme: dark;
+  }
+
+  .code-tablist {
+    display: flex;
+    position: relative;
+    overflow-x: auto;
+    padding-inline: var(--space-2);
+    background: var(--code-bg-bar);
+    border-bottom: 1px solid var(--code-border);
+    scrollbar-width: thin;
+    scrollbar-color: var(--code-border) transparent;
+  }
+
+  .code-tab {
+    flex: none;
+    font: var(--weight-medium) var(--text-label)/1.4 var(--font-mono);
+    padding: var(--space-3) var(--space-4);
+    min-block-size: var(--control-lg);
+    color: var(--code-muted);
+    border-bottom: 2px solid transparent;
+    transition: var(--hover-transition);
+  }
+  .code-tab:hover { color: var(--code-text); }
+  .code-tab[aria-selected="true"] { color: var(--code-text); }
+
+  :is(.code-tabs, .doc-code-figure) :focus-visible { outline: 2px solid white; outline-offset: -3px; }
+  .code-panels { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .code-panel { grid-area: 1 / 1; min-inline-size: 0; }
+  /* until-found participates in grid layout. Keep its box off the active controls. */
+  .code-panel[hidden] { align-self: start; pointer-events: none; }
+  .code-panel-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--space-2) var(--space-3) var(--space-2) var(--space-5);
+    gap: var(--space-2);
+    font: 400 var(--text-caption)/1.5 var(--font-mono);
+    color: var(--code-muted);
+    background: var(--code-bg-bar);
+    border-bottom: 1px solid var(--code-border);
+  }
+  .code-panel-bar > span { overflow-wrap: anywhere; }
+  .copy-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    min-inline-size: var(--control-md);
+    min-block-size: var(--control-sm);
+    max-inline-size: 45%;
+    gap: var(--space-1);
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-control);
+    border: 1px solid var(--code-border);
+    color: var(--code-text);
+    font: 400 var(--text-label)/1.4 var(--font-sans);
+    transition: var(--hover-transition);
+  }
+  .copy-btn:hover { background: var(--code-border); }
+
+  .code-surface pre, .doc-code-figure pre {
+    margin: 0;
+    overflow: auto;
+    padding: var(--space-5) var(--space-6);
+    font-size: .84375rem;
+    line-height: 1.7;
+    tab-size: 4;
+    color: var(--code-text);
+    scrollbar-width: thin;
+    scrollbar-color: var(--code-muted) transparent;
+  }
+
+  @media (--below-sm) {
+    .code-tab { padding-inline: var(--space-3); }
+    .code-surface pre, .doc-code-figure pre { padding: var(--space-4); font-size: var(--text-label); }
+    .code-panel-bar { padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4); }
+  }
+}

@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { docRedirects } from "./data/doc-redirects.mjs";
 import { Footer } from "./components/Footer.jsx";
 import { JavadocPage } from "./pages/JavadocPage.jsx";
 import { Header } from "./components/Header.jsx";
 import { SearchDialog } from "./components/SearchDialog.jsx";
+import { useRouteScroll } from "./hooks/useRouteScroll.js";
 import { useColorScheme } from "./hooks/useColorScheme.js";
 import { DownloadsPage } from "./pages/DownloadsPage.jsx";
 import { NotFoundPage } from "./pages/NotFoundPage.jsx";
@@ -19,20 +21,12 @@ export function App() {
   const colorScheme = useColorScheme();
   const [searchOpen, setSearchOpen] = useState(false);
 
-  // Sync document lang attribute cleanly
-  useEffect(() => {
-    document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
-  }, [lang]);
-
-  // Scroll to top on clean page transitions (preserving #hash scrolls)
-  useEffect(() => {
-    if (!location.hash) {
-      window.scrollTo(0, 0);
-    } else {
-      const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-      target?.scrollIntoView();
-    }
-  }, [location.pathname, location.hash]);
+  useRouteScroll();
+  useLayoutEffect(() => {
+    document.documentElement.lang = isEn ? "en" : "zh-CN";
+    const header = getComputedStyle(document.getElementById("app-header"));
+    document.querySelector('meta[name="theme-color"]').content = header.getPropertyValue("--bg-canvas").trim();
+  }, [location.pathname, isEn, colorScheme.resolvedDark]);
 
   // Back-to-top sentinel fallback when container-type: scroll-state is unsupported
   useEffect(() => {
@@ -53,9 +47,15 @@ export function App() {
     };
   }, []);
 
+  function openSearch(event) {
+    event.currentTarget.focus({ preventScroll: true });
+    setSearchOpen(true);
+  }
+
   // Global search keyboard shortcut (Cmd/Ctrl + K or '/')
   useEffect(() => {
     const onKeyDown = (event) => {
+      if (event.defaultPrevented || event.isComposing || document.querySelector("dialog:modal")) return;
       const tag = event.target?.tagName;
       const inField = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || event.target?.isContentEditable;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
@@ -76,7 +76,7 @@ export function App() {
         {lang === "zh" ? "跳到主要内容" : "Skip to main content"}
       </a>
 
-      <Header lang={lang} colorScheme={colorScheme} onOpenSearch={() => setSearchOpen(true)} />
+      <Header lang={lang} colorScheme={colorScheme} onOpenSearch={openSearch} />
 
       <main id="main-content" tabIndex={-1}>
         <Routes>
@@ -98,7 +98,12 @@ export function App() {
           <Route path="/en/docs/reference/README" element={<JavadocPage lang="en" />} />
           <Route path="/en/docs/*" element={<DocsPage lang="en" resolvedDark={colorScheme.resolvedDark} />} />
 
-          <Route path="*" element={<NotFoundPage lang={lang} />} />
+          {["/docs/", "/en/docs/"].flatMap(base => Array.from(docRedirects, ([oldSlug, newSlug]) => (
+            <Route key={base + oldSlug} path={base + oldSlug} element={
+              <Navigate replace to={base + newSlug + location.search + location.hash} />
+            } />
+          )))}
+          <Route path="*" element={<NotFoundPage lang={lang} onOpenSearch={openSearch} />} />
         </Routes>
       </main>
 

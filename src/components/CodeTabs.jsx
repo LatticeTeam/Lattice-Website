@@ -1,6 +1,13 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { memo, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { highlightClientCode } from "../utils/highlightClient.js";
 import { useQueryChoice } from "../hooks/useQueryChoice.js";
+import { useIndicator } from "../hooks/useIndicator.js";
+import { Icon } from "./Icon.jsx";
+
+const HighlightedCode = memo(function HighlightedCode({ code, lang }) {
+  return <code translate="no" className={`hljs language-${lang}`}
+    dangerouslySetInnerHTML={{ __html: highlightClientCode(code, lang) }} />;
+});
 
 export function CodeTabs({ items, queryKey, ariaLabel, isZh = true }) {
   const uid = useId().replace(/:/g, "");
@@ -10,19 +17,25 @@ export function CodeTabs({ items, queryKey, ariaLabel, isZh = true }) {
   const tablistRef = useRef(null);
   const tabRefs = useRef([]);
   const panelRefs = useRef([]);
+  useIndicator(tablistRef, selectedId);
 
   const selectTab = (id, { focus = false } = {}) => {
     setSelectedId(id);
     const idx = items.findIndex((it) => it.id === id);
     const tabEl = tabRefs.current[idx];
-    if (tabEl) {
-      tabEl.scrollIntoView({ block: "nearest", inline: "nearest", container: "nearest" });
-      if (focus) tabEl.focus();
-    }
+    if (focus) tabEl?.focus({ preventScroll: true });
   };
 
+  useLayoutEffect(() => {
+    const list = tablistRef.current;
+    const tab = list.querySelector('[aria-selected="true"]');
+    if (tab.offsetLeft < list.scrollLeft || tab.offsetLeft + tab.offsetWidth > list.scrollLeft + list.clientWidth) {
+      list.scrollTo({ left: tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2 });
+    }
+  }, [selectedId]);
+
   // Sync hidden="until-found" attribute cleanly on DOM panels + beforematch listener
-  useEffect(() => {
+  useLayoutEffect(() => {
     panelRefs.current.forEach((panel, idx) => {
       if (!panel) return;
       const item = items[idx];
@@ -73,9 +86,9 @@ export function CodeTabs({ items, queryKey, ariaLabel, isZh = true }) {
   const handleCopy = async (item) => {
     try {
       await navigator.clipboard.writeText(item.code);
-      setCopyStatus({ id: item.id, message: isZh ? "已复制 ✓" : "Copied ✓" });
+      setCopyStatus({ code: item.code, success: true, message: isZh ? "已复制" : "Copied" });
     } catch {
-      setCopyStatus({ id: item.id, message: isZh ? "复制失败，请手动复制" : "Select and copy manually" });
+      setCopyStatus({ code: item.code, success: false, message: isZh ? "复制失败，请手动复制" : "Select and copy manually" });
     }
   };
 
@@ -130,15 +143,14 @@ export function CodeTabs({ items, queryKey, ariaLabel, isZh = true }) {
               <div className="code-panel-inner code-surface">
                 <div className="code-panel-bar">
                   <span>{item.filename}</span>
-                  <button type="button" className="copy-btn" aria-live="polite" onClick={() => handleCopy(item)}>
-                    {copyStatus?.id === item.id ? copyStatus.message : isZh ? "复制代码" : "Copy"}
+                  <button type="button" className="copy-btn" aria-live="polite"
+                    data-copied={copyStatus?.code === item.code && copyStatus.success || undefined} onClick={() => handleCopy(item)}>
+                    <Icon name={copyStatus?.code === item.code && copyStatus.success ? "check" : "copy"} size={15} />
+                    {copyStatus?.code === item.code ? copyStatus.message : isZh ? "复制" : "Copy"}
                   </button>
                 </div>
                 <pre role="region" aria-label={item.filename} tabIndex={0}>
-                  <code translate="no"
-                    className={`hljs language-${item.lang}`}
-                    dangerouslySetInnerHTML={{ __html: highlightClientCode(item.code, item.lang) }}
-                  />
+                  <HighlightedCode code={item.code} lang={item.lang} />
                 </pre>
               </div>
             </div>

@@ -1,38 +1,33 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { useViewNavigate } from "../hooks/useViewNavigate.js";
+import { Icon } from "../components/Icon.jsx";
 
-export function NotFoundPage({ lang }) {
+export function NotFoundPage({ lang, onOpenSearch }) {
   const isZh = lang === "zh";
-  const viewNavigate = useViewNavigate();
-  const homePath = isZh ? "/" : "/en";
-  const docsPath = isZh ? "/docs/README" : "/en/docs/README";
+  const title = isZh ? "页面未找到" : "Page not found";
 
   useEffect(() => {
-    document.title = isZh ? "页面未找到 — Lattice" : "Page Not Found — Lattice";
-  }, [isZh]);
-
-  const onNav = (event, to) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-    event.preventDefault();
-    viewNavigate(to);
-  };
+    document.title = title + " — Lattice";
+  }, [title]);
 
   return (
     <section className="container not-found-page" aria-labelledby="not-found-title">
-      <h1 id="not-found-title">{isZh ? "页面未找到" : "Page not found"}</h1>
-      <p>
-        {isZh
-          ? "这个地址没有对应的页面。可以回到首页，或从文档目录继续浏览。"
-          : "There is no page at this address. Return to the overview or browse the documentation."}
-      </p>
-      <div className="hero-cta-group" style={{ justifyContent: "flex-start", marginBlockStart: "1.5rem" }}>
-        <a className="btn btn-primary" href={homePath} onClick={(event) => onNav(event, homePath)}>
-          {isZh ? "返回首页" : "Go to overview"}
-        </a>
-        <a className="btn btn-secondary" href={docsPath} onClick={(event) => onNav(event, docsPath)}>
-          {isZh ? "阅读文档" : "Read the docs"}
-        </a>
+      <span className="error-code" aria-hidden="true">404</span>
+      <div>
+        <h1 id="not-found-title"><span>404 </span>{title}</h1>
+        <p>{isZh ? "这个地址没有对应的页面。试试搜索文档，或回到首页继续浏览。"
+          : "There’s no page at this address. Search the docs or return to the overview."}</p>
+        <div className="hero-cta-group">
+          <button type="button" className="btn btn-primary" onClick={onOpenSearch}>
+            <Icon name="search" />{isZh ? "搜索文档" : "Search docs"}
+          </button>
+          <Link className="btn btn-secondary" to={isZh ? "/" : "/en"}>
+            {isZh ? "返回首页" : "Go home"}
+          </Link>
+        </div>
+        <Link className="text-link" to={isZh ? "/docs/README" : "/en/docs/README"}>
+          {isZh ? "浏览文档目录" : "Browse documentation"} <Icon name="arrow" />
+        </Link>
       </div>
     </section>
   );

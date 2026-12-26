@@ -16,6 +16,7 @@ export const SHOWCASE_DEMOS = [
   {
     id: "nebula-warp",
     reelStart: 0,
+    duration: "0:15",
     guide: "guides/nebula-demo",
     width: 1280,
     height: 720,
@@ -35,6 +36,7 @@ export const SHOWCASE_DEMOS = [
   {
     id: "dustlight",
     reelStart: 4.2,
+    duration: "0:20",
     guide: "guides/world-lights",
     width: 1920,
     height: 1080,
@@ -54,6 +56,7 @@ export const SHOWCASE_DEMOS = [
   {
     id: "gravity",
     reelStart: 7.8,
+    duration: "0:14",
     guide: "explanation/physics",
     width: 1920,
     height: 1080,

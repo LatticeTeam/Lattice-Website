@@ -129,6 +129,9 @@ function copyImage(relative) {
 }
 
 const searchIndex = { zh: [], en: [] };
+// Earlier world-lights guides wrapped this repository link in a code span.
+const filmCode = "`the optional film workflow in [Lattice-Demos](https://github.com/KasugaLibGroup/Lattice-Demos)`";
+const demosLink = "[Lattice-Demos](https://github.com/LatticeTeam/Lattice-Demos)";
 
 for (const lang of ["zh", "en"]) {
   for (let idx = 0; idx < allDocPages.length; idx++) {
@@ -149,7 +152,8 @@ for (const lang of ["zh", "en"]) {
     // The brand changed, but the companion repositories kept their GitHub names.
     const rawMd = fs.readFileSync(path.join(docRoot, sourceFile), "utf-8")
       .replaceAll("github.com/KasugaLibGroup/Lattice-BlockBenchPlugin", "github.com/KasugaLibGroup/KasugaLib-BlockBenchPlugin")
-      .replaceAll("Lattice-Documentation", "KasugaLib-Documentation");
+      .replaceAll("Lattice-Documentation", "KasugaLib-Documentation")
+      .replaceAll(filmCode, lang === "zh" ? demosLink : "the optional film workflow in " + demosLink);
 
     const parsed = renderMarkdown(rawMd, { currentRelPath: entry.mdPath, lang, copyImage });
     const navIdx = flatPages.findIndex((p) => p.mdPath === entry.mdPath);

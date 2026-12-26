@@ -1,25 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useViewNavigate } from "../hooks/useViewNavigate.js";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Icon } from "./Icon.jsx";
 
-let supportsDisplayTransition;
-function canTransitionDisplay() {
-  if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
-  if (!window.CSS?.supports?.("transition-behavior", "allow-discrete") || !document.body) {
-    return false;
-  }
-  const probe = document.createElement("div");
-  probe.style.cssText = "transition: display 1s allow-discrete !important; display: block;";
-  document.body.appendChild(probe);
-  getComputedStyle(probe).display;
-  probe.style.display = "none";
-  supportsDisplayTransition = getComputedStyle(probe).display === "block";
-  probe.remove();
-  return supportsDisplayTransition;
-}
-
-function supportsTopLayerExit() {
-  return Boolean(window.CSS?.supports?.("overlay", "auto") && canTransitionDisplay());
-}
+const quickLinks = [
+  "getting-started/minimal-example", "getting-started/dependencies",
+  "reference/README", "guides/world-lights", "guides/shader-dsl", "explanation/physics"
+];
 
 function renderHighlighted(text, terms) {
   if (!terms.length) return text;
@@ -36,7 +22,7 @@ export function SearchDialog({ lang, isOpen, onClose }) {
   const isZh = lang === "zh";
   const dialogRef = useRef(null);
   const inputRef = useRef(null);
-  const viewNavigate = useViewNavigate();
+  const navigate = useNavigate();
 
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState([]);
@@ -44,44 +30,18 @@ export function SearchDialog({ lang, isOpen, onClose }) {
   const [loadedLang, setLoadedLang] = useState(null);
   const [loadFailed, setLoadFailed] = useState(false);
 
-  const closeWithAnimation = useCallback(async () => {
-    const dialog = dialogRef.current;
-    if (!dialog || !dialog.open || dialog.hasAttribute("data-closing")) {
-      onClose();
-      return;
-    }
+  const [attempt, setAttempt] = useState(0);
+  function close() {
+    dialogRef.current.close();
+    onClose();
+  }
 
-    if (!supportsTopLayerExit()) {
-      dialog.setAttribute("data-closing", "");
-      const anims = dialog.getAnimations({ subtree: true });
-      if (anims.length > 0) {
-        await Promise.race([
-          Promise.allSettled(anims.map((a) => a.finished)),
-          new Promise((r) => setTimeout(r, 400))
-        ]);
-      }
-      if (!dialog.hasAttribute("data-closing")) return;
-      dialog.removeAttribute("data-closing");
-    }
-
-    dialog.close();
-  }, [onClose]);
-
-  // Open / close native modal dialog cleanly via ref
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    if (isOpen) {
-      if (!dialog.open) {
-        dialog.removeAttribute("data-closing");
-        dialog.showModal();
-        inputRef.current?.focus();
-      }
-    } else if (dialog.open) {
-      closeWithAnimation();
-    }
-  }, [isOpen, closeWithAnimation]);
+    if (!isOpen) return;
+    dialogRef.current.showModal();
+    inputRef.current.focus();
+    inputRef.current.select();
+  }, [isOpen]);
 
   // Lazy load search index for active language when opened
   useEffect(() => {
@@ -89,6 +49,7 @@ export function SearchDialog({ lang, isOpen, onClose }) {
     const controller = new AbortController();
     setLoadFailed(false);
     setIndex([]);
+    setLoadedLang(null);
     const base = import.meta.env.BASE_URL || "/";
     fetch(`${base}search-index.${lang}.json`, { signal: controller.signal })
       .then((res) => {
@@ -104,62 +65,14 @@ export function SearchDialog({ lang, isOpen, onClose }) {
         if (!controller.signal.aborted) setLoadFailed(true);
       });
     return () => controller.abort();
-  }, [isOpen, lang, loadedLang]);
-
-  // Wire dialog native cancel / close + closedby="any" light-dismiss fallback
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    const onCancel = (event) => {
-      event.preventDefault();
-      closeWithAnimation();
-    };
-    const onNativeClose = () => {
-      dialog.returnValue = "";
-      onClose();
-    };
-
-    dialog.addEventListener("cancel", onCancel);
-    dialog.addEventListener("close", onNativeClose);
-
-    let cleanupOutside = () => {};
-    if (!("closedBy" in HTMLDialogElement.prototype)) {
-      let pressedOutside = false;
-      const isOutside = (e) => {
-        const r = dialog.getBoundingClientRect();
-        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-      };
-      const onDown = (e) => {
-        pressedOutside = isOutside(e);
-      };
-      const onUp = (e) => {
-        if (pressedOutside && isOutside(e)) closeWithAnimation();
-      };
-      dialog.addEventListener("pointerdown", onDown);
-      dialog.addEventListener("pointerup", onUp);
-      cleanupOutside = () => {
-        dialog.removeEventListener("pointerdown", onDown);
-        dialog.removeEventListener("pointerup", onUp);
-      };
-    }
-
-    return () => {
-      dialog.removeEventListener("cancel", onCancel);
-      dialog.removeEventListener("close", onNativeClose);
-      cleanupOutside();
-    };
-  }, [closeWithAnimation, onClose]);
+  }, [isOpen, lang, loadedLang, attempt]);
 
   const { results, terms } = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) {
       return {
         terms: [],
-        results: index.slice(0, 8).map((entry) => ({
-          ...entry,
-          snippet: entry.headings?.slice(0, 4).join(" / ") || entry.summary?.slice(0, 150) || ""
-        }))
+        results: quickLinks.map(slug => index.find(entry => entry.slug === slug)).filter(Boolean)
       };
     }
 
@@ -226,23 +139,16 @@ export function SearchDialog({ lang, isOpen, onClose }) {
   }, [isOpen, activeIdx, results]);
 
   const status = loadFailed
-    ? (isZh ? "搜索加载失败，请关闭后重试。" : "Search failed to load. Close and reopen to retry.")
+    ? (isZh ? "搜索加载失败，请重试。" : "Search failed to load. Try again.")
     : loadedLang !== lang
       ? (isZh ? "正在加载文档索引…" : "Loading documentation index…")
       : null;
-
-  const selectResult = (event, url) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    dialogRef.current?.close();
-    viewNavigate(url);
-  };
 
   const onInputKeyDown = (event) => {
     if (event.nativeEvent.isComposing) return;
     if (event.key === "Escape") {
       event.preventDefault();
-      closeWithAnimation();
+      close();
       return;
     }
     if (!results.length) return;
@@ -254,8 +160,8 @@ export function SearchDialog({ lang, isOpen, onClose }) {
       setActiveIdx((prev) => (prev - 1 + results.length) % results.length);
     } else if (event.key === "Enter" && results[activeIdx]) {
       event.preventDefault();
-      dialogRef.current?.close();
-      viewNavigate(results[activeIdx].url);
+      close();
+      navigate(results[activeIdx].url);
     }
   };
 
@@ -264,86 +170,73 @@ export function SearchDialog({ lang, isOpen, onClose }) {
       ref={dialogRef}
       id="search-dialog"
       className="search-dialog"
-      {...{ closedby: "any" }}
+      onClose={event => { if (!event.currentTarget.open) onClose(); }}
+      onClick={event => { if (event.target === event.currentTarget) close(); }}
       aria-labelledby="search-dialog-title"
     >
       <div className="search-dialog-inner">
         <div className="search-dialog-head">
           <h2 id="search-dialog-title" className="visually-hidden">
-            {isZh ? "搜索 Lattice 文档" : "Search Lattice Documentation"}
+            {isZh ? "搜索 Lattice 文档" : "Search Lattice documentation"}
           </h2>
           <search>
-            <label htmlFor="search-input" className="visually-hidden">
-              {isZh ? "输入关键词搜索文档" : "Filter documentation pages"}
-            </label>
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" />
-            </svg>
-            <input
-              ref={inputRef}
-              id="search-input"
-              className="search-dialog-input inline-input"
-              type="search"
-              name="q"
-              autoComplete="off"
-              spellCheck={false}
-              aria-controls="search-results"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={onInputKeyDown}
-              placeholder={
-                isZh
-                  ? "搜索文档，如 WorldLights…"
-                  : "Search docs, e.g. WorldLights…"
-              }
-            />
+            <Icon name="search" size={21} />
+            <input ref={inputRef} id="search-input" className="search-dialog-input" type="search"
+              autoComplete="off" spellCheck={false} aria-controls="search-results"
+              aria-label={isZh ? "搜索文档" : "Search docs"} value={query}
+              onChange={event => setQuery(event.target.value)} onKeyDown={onInputKeyDown}
+              placeholder={isZh ? "搜索文档和指南…" : "Search docs and guides…"} />
           </search>
-          <button
-            type="button"
-            className="search-dialog-close"
-            onClick={closeWithAnimation}
-            aria-label={isZh ? "Esc 关闭搜索框" : "Esc Close search"}
-          >
-            Esc
-          </button>
+          <button type="button" className="search-dialog-close icon-button" onClick={close}
+            aria-label={isZh ? "关闭搜索" : "Close search"}><Icon name="close" /></button>
         </div>
-
         <div id="search-status" className="visually-hidden" aria-live="polite">
-          {status ?? (results.length === 0
-            ? isZh
-              ? "未找到匹配文档"
-              : "No matching docs found"
-            : isZh
-              ? `找到 ${results.length} 条相关文档`
-              : `${results.length} matching documents`)}
+          {status || (isZh ? `找到 ${results.length} 条文档` : `${results.length} results`)}
           {results[activeIdx] && ` ${activeIdx + 1} / ${results.length} — ${results[activeIdx].title}`}
         </div>
-
         <div id="search-results" className="search-results">
-          {status ? <p className="search-empty">{status}</p> : results.length === 0 ? (
-            <p className="search-empty">
-              {isZh
-                ? "未找到匹配文档。试试搜索：Shader DSL、WorldLights、ProxySession、Box3D、VFS 或 Create。"
-                : "No matching docs found. Try: Shader DSL, WorldLights, ProxySession, Box3D, VFS, or Create."}
-            </p>
+          {status ? (
+            <div className="search-empty">
+              <p>{status}</p>
+              {loadFailed && <button className="btn btn-secondary" onClick={() => setAttempt(n => n + 1)}>
+                <Icon name="replay" />{isZh ? "重试" : "Retry"}
+              </button>}
+            </div>
+          ) : results.length === 0 ? (
+            <div className="search-empty">
+              <h3>{isZh ? "没有找到相关文档" : "No matching documents"}</h3>
+              <p>{isZh ? "试试 WorldLights、Box3D 或 Create。" : "Try WorldLights, Box3D or Create."}</p>
+              <Link className="text-link" onClick={close}
+                to={(isZh ? "" : "/en") + "/docs/reference/README?q=" + encodeURIComponent(query.trim())}>
+                {isZh ? "在 Javadoc 中查找" : "Search in Javadoc"} <Icon name="arrow" />
+              </Link>
+            </div>
           ) : (
-            results.map((item, i) => (
-              <a
-                key={item.url}
-                href={item.url}
-                className="search-result-item"
-                data-active={i === activeIdx}
-                onClick={(e) => selectResult(e, item.url)}
-              >
-                <div className="search-result-top">
+            <>
+              <p className="search-heading">{terms.length
+                ? (isZh ? "匹配文档" : "Matching documents") : (isZh ? "常用入口" : "Quick links")}</p>
+              {results.map((item, i) => (
+                <Link key={item.url} to={item.url} className="search-result-item" data-active={i === activeIdx}
+                  onFocus={() => setActiveIdx(i)}
+                  onPointerMove={event => { if (event.pointerType === "mouse") setActiveIdx(i); }}
+                  onClick={event => {
+                    if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) close();
+                  }}>
+                  <Icon name={i === activeIdx ? "enter" : "file"} size={17} />
                   <span className="search-result-title">{renderHighlighted(item.title, terms)}</span>
                   <span className="search-result-section">{item.section}</span>
-                </div>
-                <div className="search-result-snippet">{renderHighlighted(item.snippet.replaceAll("\u00b7", "/"), terms)}</div>
-              </a>
-            ))
+                  {item.snippet && (
+                    <span className="search-result-snippet">{renderHighlighted(item.snippet, terms)}</span>
+                  )}
+                </Link>
+              ))}
+            </>
           )}
+        </div>
+        <div className="search-keyboard" aria-hidden="true">
+          <kbd>↑</kbd><kbd>↓</kbd><span>{isZh ? "选择" : "Navigate"}</span>
+          <kbd>Enter</kbd><span>{isZh ? "打开" : "Open"}</span>
+          <kbd>Esc</kbd><span>{isZh ? "关闭" : "Close"}</span>
         </div>
       </div>
     </dialog>

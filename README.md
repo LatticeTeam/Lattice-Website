@@ -2,21 +2,18 @@
 
 The [Lattice website](https://lib.kycraft.cn/) uses React 19 and Vite. The Chinese and English pages share one set of routes, components and brand assets.
 
-## Features
+## Site overview
 
-- **Developer overview**: The Lattice wordmark sits alongside a muted rendering reel with chapter selection, pause and replay. Reduced-motion mode displays a static wordmark and poster. The page includes a code switcher (`Registry DSL`, `WorldLights`, `Shader DSL`, `Data-Driven v2`), 6 capability pillars, an interactive architecture inspector, a Gradle/Java configurator, a module explorer, benchmarks, and the `KuaYue` consumer spotlight.
-- **Downloads** at `/downloads` and `/en/downloads` read KyCraft's Nightly `maven-metadata.xml` on page load. The latest build is selected by default. Use `?version=...` to link to a historical JAR and its dependency snippets. The repository must allow cross-origin GET requests from the site.
-- **Rendering showcase** at `/showcase` and `/en/showcase`. Watch Nebula Warp Flight, Dustlight, and Gravity Reversal. Each demo links to its related guide.
-- **Documentation in Chinese and English**
-  - Compiled from Lattice's bilingual Markdown into checked-in page data and search indexes. Code examples and documentation use Cascadia Code and share the same syntax colors.
-  - Interactive **Mermaid** diagrams (`flowchart`, `sequenceDiagram`, `stateDiagram-v2`) dynamically lazy-loaded via official `mermaid` only when needed.
-  - Modal full-text search (`⌘K` / `/`) built on native `<dialog>`.
-  - Responsive 3-column reader with collapsible sidebar, mobile swipeable navigation drawer (`popover="manual"` + `scroll-snap-type: x mandatory`), and right-hand TOC scrollspy (`scroll-target-group: auto` + `:target-current`).
-- **Modern Web Standards**:
-  - Light and dark themes with a system preference option.
-  - Keyboard navigation, focus indicators, reduced-motion and forced-colors support.
+- The homepage pairs the Lattice wordmark with a chaptered, muted reel. It includes in-game demos, four code examples, a rendering pipeline walkthrough, a Gradle and Java configurator, module links and the KuaYue case study. Reduced motion keeps the poster and wordmark still. Visitors can play the reel manually.
+- `/downloads` and `/en/downloads` use the latest KyCraft Nightly by default. With `?version=...` the JAR, source link and build snippets refer to the same historical build. Local Vite servers proxy the metadata request on loopback. The public Maven server must allow the production origin.
+- `/showcase` and `/en/showcase` play Nebula Warp Flight, Dustlight and Gravity Reversal. Use `?demo=dustlight` to link directly to a film.
+- `/modules` and `/en/modules` support shareable category and text filters.
+- The bilingual documentation reader includes full-text search (`⌘ K`, `Ctrl K` or `/`), current-section navigation, a swipeable modal drawer and a Javadoc browser. Mermaid loads on demand. Documentation and examples share Cascadia Code and syntax colors.
+- Light, dark and system themes are available across the site, with keyboard focus, touch, reduced motion and forced colors support.
 
 ## Commands
+
+Use Node 22 or later. Run these commands in the website directory.
 
 ```bash
 npm ci
@@ -24,6 +21,30 @@ npm run dev      # Start the Vite development server
 npm run build    # Bundle the site and generate static route entry points
 npm run preview  # Preview production dist/ locally
 ```
+
+## Frontend development and visual review
+
+Follow [AGENTS.md](AGENTS.md) and the [design system](DESIGN.md). The user-level Codex skill `$frontend-design-review` lives in `~/.codex/skills/frontend-design-review/`. Its installation is independent of this repository. The project scripts work without Codex.
+
+```bash
+npm run design:read                  # Read the rules and live tokens before each change
+npm run ui:review                    # Build, preview, exercise interactions and capture all page types
+npm run ui:review -- --all-docs      # Also render every Markdown page in both languages at all three sizes
+```
+
+The default checks use installed Google Chrome or Playwright Chromium. If neither is available, run `npx playwright install chromium`. To repeat the review on the same production build with additional engines, run the following commands after building.
+
+```bash
+npx playwright install webkit firefox
+node scripts/review-ui.mjs --browser=webkit --all-docs
+node scripts/review-ui.mjs --browser=firefox --all-docs
+```
+
+Open `ui-review/index.html` and the optional `webkit/` and `firefox/` reports. Check 1440 × 900, 820 × 1180 and 390 × 844 against the design, including sections below the fold. Each report links to its own `report.json`. Review the screenshots even if the script passes. Fix any problems and repeat the review. Generated screenshots and reports stay local.
+
+The suite checks layout around breakpoints, keyboard navigation, rapid typing, touch gestures, scroll restoration, motion preferences, loading failures and retries. Screenshots use reduced motion. Chromium also runs axe and playback tests. Nightly metadata is fixed during regression tests, and clipboard tests capture the payload in the page. Check live downloads separately at `/downloads` on the Vite preview.
+
+## Documentation snapshots
 
 The website builds from the documentation snapshot in this repository. Run `npm run sync-docs` to refresh it from sibling checkouts of `Lattice` and `KasugaLib-Documentation`. For custom checkout locations, pass the source directory and navigation file explicitly.
 

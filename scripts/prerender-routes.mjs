@@ -5,6 +5,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { docRedirects } from "../src/data/doc-redirects.mjs";
+import { SITE_META } from "../src/data/site-content.mjs";
 import { SHOWCASE } from "../src/data/showcase.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -12,7 +14,7 @@ const websiteRoot = path.resolve(__dirname, "..");
 const distDir = path.join(websiteRoot, "dist");
 const navData = JSON.parse(fs.readFileSync(path.join(websiteRoot, "src/generated/nav-data.json"), "utf-8"));
 const baseHtml = fs.readFileSync(path.join(distDir, "index.html"), "utf-8");
-const ORIGIN = "https://lib.kycraft.cn";
+const ORIGIN = SITE_META.origin;
 
 function escapeAttr(str) {
   return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -62,6 +64,9 @@ function loadDocHtml(langDir, slug, isZh) {
 
 function decorateShell(source, routePath, { lang, title, noscript, description }) {
   let shell = source;
+  if (lang === "en" && !description) {
+    description = "Build Minecraft 1.21.1 mods with Lattice for NeoForge. Explore the documentation, watch rendering demos and configure Gradle.";
+  }
   if (description) {
     shell = shell.replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${escapeAttr(description)}">`);
   }
@@ -72,7 +77,9 @@ function decorateShell(source, routePath, { lang, title, noscript, description }
     .replace('<div id="root"></div>', `<div id="root"></div>${noscriptBlock(noscript, lang === "en" ? "en" : "zh")}`);
 }
 
+let routeCount = 0;
 function writeRouteShell(routePath, options) {
+  routeCount++;
   const html = decorateShell(baseHtml, routePath, options);
   const targetDir = path.join(distDir, routePath.replace(/^\/+/, ""));
   fs.mkdirSync(targetDir, { recursive: true });
@@ -85,8 +92,7 @@ writeRouteShell("/", {
 });
 writeRouteShell("/en", {
   lang: "en",
-  title: "Lattice | Modding library for Minecraft 1.21.1 NeoForge",
-  description: "Build Minecraft 1.21.1 mods with Lattice for NeoForge. Explore the documentation, watch rendering demos and configure Gradle."
+  title: "Lattice | Modding library for Minecraft 1.21.1 NeoForge"
 });
 writeRouteShell("/modules", {
   lang: "zh-CN",
@@ -123,9 +129,18 @@ for (const doc of navData.slugs) {
   writeRouteShell(`/en/docs/${doc.slug}`, {
     lang: "en",
     title: doc.slug === "README" ? doc.titleEn : `${doc.titleEn} — Lattice Documentation`,
-    description: "Build Minecraft 1.21.1 mods with Lattice for NeoForge. Explore the documentation, watch rendering demos and configure Gradle.",
     noscript: loadDocHtml("en", doc.slug, false)
   });
+}
+
+// Serve old bookmarks even on hosts without an SPA fallback. Keep canonical metadata.
+for (const [previous, current] of docRedirects) {
+  for (const base of ["docs", "en/docs"]) {
+    const oldDir = path.join(distDir, base, previous);
+    fs.mkdirSync(oldDir, { recursive: true });
+    fs.copyFileSync(path.join(distDir, base, current, "index.html"), path.join(oldDir, "index.html"));
+    routeCount++;
+  }
 }
 
 const notFoundHtml = decorateShell(baseHtml, "/", {
@@ -134,4 +149,4 @@ const notFoundHtml = decorateShell(baseHtml, "/", {
 }).replace("</head>", '<meta name="robots" content="noindex"></head>');
 fs.writeFileSync(path.join(distDir, "404.html"), notFoundHtml, "utf-8");
 
-console.log(`Prerendered ${navData.slugs.length * 2 + 11} static SPA route shells + 404.html.`);
+console.log(`Prerendered ${routeCount} static SPA route shells + 404.html.`);

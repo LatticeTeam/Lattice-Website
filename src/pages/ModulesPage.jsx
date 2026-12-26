@@ -17,8 +17,8 @@ export function ModulesPage({ lang }) {
           </h1>
           <p className="section-sub">
             {isZh
-              ? "按功能查找模块，查看每个模块的运行环境、依赖和接入文档。"
-              : "Filter by feature to find each module’s runtime, dependencies and integration guide."}
+              ? "按名称或功能查找模块，查看运行环境与接入文档。"
+              : "Find modules by name or feature and check their runtime and integration guides."}
           </p>
         </header>
 

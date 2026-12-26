@@ -5,10 +5,13 @@ const artifactPath = `${group.replaceAll(".", "/")}/${artifact}`;
 const mavenUrl = `${repository}/maven/nightly`;
 
 const baseUrl = `${mavenUrl}/${artifactPath}`;
+export const metadataUrl = `${baseUrl}/maven-metadata.xml`;
 export const versionsUrl = `${repository}/browse/nightly/${artifactPath}/`;
 
 export async function loadVersions(signal) {
-  const response = await fetch(`${baseUrl}/maven-metadata.xml`, { signal, cache: "no-store" });
+  // Maven allows the production origin. Use Vite's fixed metadata route on loopback.
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+  const response = await fetch(local ? "/nightly/maven-metadata.xml" : metadataUrl, { signal, cache: "no-store" });
   if (!response.ok) throw new Error(`Maven metadata: HTTP ${response.status}`);
 
   const xml = new DOMParser().parseFromString(await response.text(), "application/xml");
